@@ -36,5 +36,9 @@ homeassistant/www/infra-kiosk/infra-kiosk/config.js
 __pycache__/
 *.pyc
 
+# Local ODROID setup env (copy from *.example.env)
+scripts/odroid-xu4-tv/odroid-xu4-tv.env
+
+
 # GoogleFindMyTools copy with a Google login (Find Hub re-announce)
 homeassistant/tools/
