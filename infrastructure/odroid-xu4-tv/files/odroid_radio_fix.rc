@@ -1,0 +1,26 @@
+# Early radio / BT bring-up for ODROID XU4 USB dongle (safe: do not rename eth0)
+on post-fs-data
+    setprop persist.disable_bluetooth false
+    mkdir /efs 0771 system system
+    mkdir /efs/bluetooth 0770 bluetooth bluetooth
+    mkdir /data/misc/bluetooth 0770 bluetooth bluetooth
+    mkdir /data/misc/bluetooth/efs 0770 bluetooth bluetooth
+    mkdir /data/misc/bluetooth/efs/bluetooth 0770 bluetooth bluetooth
+
+on property:sys.boot_completed=1
+    start odroid_efs_setup
+    start odroid_radio_fix
+
+service odroid_efs_setup /system/bin/odroid_efs_setup.sh
+    class late_start
+    user root
+    group root
+    oneshot
+    disabled
+
+service odroid_radio_fix /system/bin/odroid_radio_fix.sh
+    class late_start
+    user root
+    group root system bluetooth net_bt_admin net_admin wifi inet
+    oneshot
+    disabled

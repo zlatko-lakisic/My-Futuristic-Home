@@ -67,6 +67,13 @@ The Beelink EQ14 is the backbone for management services.
 - **OS:** Armbian 23.11.1
 - **IP:** 192.168.89.26
 
+### **TV calling box: ODROID-XU4**
+- **OS:** LineageOS 16 (Android 9)
+- **Role:** HDMI WhatsApp calling on the living-room TV
+- **LAN:** Static DHCP hostname `odroid-xu4-tv`
+- **Radios:** USB RTL8821CU Wi-Fi/BT dongle (keep on a USB 2 port)
+- **Docs / setup:** [`odroid-xu4-tv/README.md`](odroid-xu4-tv/README.md), `scripts/odroid-xu4-tv/Setup-OdroidXu4Tv.ps1`
+
 ---
 
 ## **Roaming devices**
