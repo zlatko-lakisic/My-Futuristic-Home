@@ -76,6 +76,7 @@ Frigate zone occupancy also drives flood lights when outdoor day/night sensors r
 | `automation.driveway_motion_activated_lights` | Driveway zone person/car | `light.flood_lights` |
 | `automation.front_yard_motion_activated_flood_lights` | Near front door person | `light.flood_lights` (coordinated clear with driveway) |
 | `automation.west_gate_flood_lights` | West gate open + dark | `switch.flood_lights_2` until closed + 2 min |
+| `automation.east_gate_driveway_flood_lights` | East gate open + dark, lights off, no driveway person/car | `light.flood_lights` for 5 min (garage-door timeout) |
 
 Removed: dusk-only driveway flood automation that fought camera day/night and stayed on all night.
 
