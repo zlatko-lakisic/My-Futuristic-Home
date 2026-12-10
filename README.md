@@ -20,7 +20,7 @@ Welcome to the central documentation for my smart home ecosystem. This repositor
 
 ### **2. Services (The Workloads)**
 * [**Traefik Edge Proxy**](services/traefik.md): Ingress, SSL extraction, and certificate distribution (`ai-orchestrator.mostardesigns.com`).
-* [**UniFi Controller**](services/unifi.md): WiFi SSIDs, Radio settings, and device adoption.
+* [**UniFi OS Server**](infrastructure/unifi.md): Wi-Fi APs, inform, Traefik, FreeIPA Identity. AP inventory in [services/unifi.md](services/unifi.md).
 * [**mDNS Repeater**](services/mdns_repeater.md): Cross-subnet device discovery for IoT and Media.
 * [**Home Assistant**](homeassistant/README.md): Core automation engine.
 * [**Garden Agentic Watering**](homeassistant/docs_ha/garden_agentic_watering.md): LLM dusk/dawn irrigation via [hacs-agentic-watering](https://github.com/zlatko-lakisic/hacs-agentic-watering).

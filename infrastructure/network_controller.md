@@ -1,7 +1,7 @@
 # 🎮 Network Controller: Beelink EQ14
 
 ## **Overview**
-The Network Controller manages the UniFi ecosystem and serves as the primary ingress point for the local network. It is hosted on a Beelink EQ14 to take advantage of dual physical Gigabit NICs, allowing the controller to exist on two subnets simultaneously.
+The Beelink EQ14 is the primary ingress point (Traefik) and still has a house LAN NIC used by other stacks. UniFi itself moved to Proxmox LXC CT 195 (`10.0.10.21`); see [unifi.md](unifi.md). Dual NICs keep Traefik on the perimeter while the house NIC remains available for rollback inform.
 
 ## **Hardware Specifications**
 - **Model:** Beelink EQ14
@@ -16,10 +16,10 @@ The Network Controller manages the UniFi ecosystem and serves as the primary ing
 | Interface | Connection | IP Address | Purpose |
 | :--- | :--- | :--- | :--- |
 | **NIC 1 (eth0)** | Perimeter Switch | `10.0.10.6` | Web UI Access & Secure Ingress |
-| **NIC 2 (eth1)** | House LAN Switch | `192.168.89.6` | UniFi Inform. APs on VLAN 30 reach it routed through the hAP ac |
+| **NIC 2 (eth1)** | House LAN Switch | `192.168.89.6` | House LAN. Old UniFi Docker inform; live AP inform is `10.0.10.21:8080` |
 
 ## **Software Stack (Docker)**
-The Beelink runs a critical management stack. Beyond the [UniFi Controller](../infrastructure/unifi.md), it hosts the network's Edge Proxy.
+The Beelink runs Traefik and related management containers. UniFi OS Server is on [Proxmox CT 195](unifi.md), not Docker on this host.
 
 ### **Traefik Edge Proxy**
 Traefik acts as the reverse proxy for all services. It handles Let's Encrypt wildcard certificates and routes traffic based on subdomains.
@@ -39,6 +39,6 @@ To allow other servers (like the NVR or NAS) to use the Let's Encrypt certificat
 - **Watchtower**: Automated container updates.
 
 ### **Docker Compose Fragment**
-- [Unifi](../infrastructure/unifi.md)
+- [UniFi OS Server](unifi.md)
 - [Traefik](../services/traefik.md)
 - [mDNS Repeater](../services/mdns_repeater.md)

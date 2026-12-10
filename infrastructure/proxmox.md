@@ -67,13 +67,19 @@ The server utilizes four **Western Digital SN810 2TB NVMe** drives, optimized fo
 ## **Virtualization Strategy**
 We utilize a hybrid approach to balance security and performance.
 - **Virtual Machines (VM):** Used for Home Assistant OS and the NVR (Frigate) to ensure kernel isolation. Remaining tracked QEMU guests include nginx-prod (100), gitlab (102), and freeipa (106). QEMU kubernetes-test (104) was removed.
-- **LXC Containers (CT):** Used for lightweight services (tourguide LEMP CTs 190–193, AO Quill worker) and **MariaDB (CT 194)** on `10.0.10.207` (formerly QEMU VM 101). Home Assistant ProxmoxVE tracks CT 194 for infra dashboards.
+- **LXC Containers (CT):** Used for lightweight services (tourguide LEMP CTs 190–193, AO Quill worker), **MariaDB (CT 194)** on `10.0.10.207` (formerly QEMU VM 101), and **UniFi OS Server (CT 195)** on `10.0.10.21`. Home Assistant ProxmoxVE tracks CT 194 for infra dashboards.
 
 ### MariaDB (CT 194)
 - **VMID:** 194 · **hostname:** `mariadb` · **IP:** `10.0.10.207` (unchanged for WordPress clients)
 - **Stack:** Ubuntu 24.04 · MariaDB 12.3 LTS · unprivileged LXC on `vm-store` / `vmbr0`
 - **QEMU 101:** Kept **stopped** after cutover for soak/rollback; destroy only after retire gate (48–72h + operator confirm). Snapshot `pre-lxc-194` exists on the old VM disk.
 
+### UniFi OS Server (CT 195)
+
+- **VMID:** 195 · **IP:** `10.0.10.21` · privileged LXC (UniFi OS Server requirement)
+- **UI:** `:11443` · **inform:** `:8080` · Traefik `unifi.mostardesigns.com`
+- **Docs:** [unifi.md](unifi.md)
+
 ## **Backup Policy**
 - **Snapshots:** Taken before major updates.
-- **Automated Backups:** Weekly vzdump (Sun 01:00) to `backups-ps3` for VMIDs including 100–102, 190–194. Daily dumps to [NAS1](../storage/nas1.md) where configured.
+- **Automated Backups:** Weekly vzdump (Sun 01:00) to `backups-ps3` for VMIDs including 100–102, 190–194. Include **CT 195** in that set if it is not already. Daily dumps to [NAS1](../storage/nas1.md) where configured.
