@@ -100,6 +100,7 @@ Docs: [Unified Climate Control](unified_climate_control.md).
 | `automation.driveway_motion_activated_lights` | on | Frigate `driveway_zone` person/car + dark → `light.flood_lights` |
 | `automation.front_yard_motion_activated_flood_lights` | on | Frigate `near_front_door` person + dark → shared floods |
 | `automation.west_gate_flood_lights` | on | West gate open + dark → `switch.flood_lights_2` |
+| `automation.east_gate_driveway_flood_lights` | on | East gate open + dark, floods off, no driveway person/car → `light.flood_lights` 5 min |
 | `automation.front_door_motion` | off | Legacy front door motion lights |
 | `automation.ping_z_wave_devices_4` | on | Periodic Z-Wave ping / keep-alive |
 

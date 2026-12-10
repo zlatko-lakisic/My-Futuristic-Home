@@ -369,6 +369,45 @@
     action: switch.turn_off
   mode: restart
   max_exceeded: silent
+- id: '1785754560003'
+  alias: East Gate Driveway Flood Lights
+  description: >-
+    When east gate opens at night, turn on driveway flood lights for 5 min
+    (same timeout as garage door) only if lights are off and driveway camera
+    has no person/car occupancy.
+  triggers:
+  - entity_id: binary_sensor.east_side_door_door
+    from: 'off'
+    to: 'on'
+    trigger: state
+  conditions:
+  - condition: state
+    entity_id: binary_sensor.driveway_daynight_1
+    state: 'off'
+  - condition: state
+    entity_id: light.flood_lights
+    state: 'off'
+  - condition: state
+    entity_id: binary_sensor.driveway_zone_person_occupancy
+    state: 'off'
+  - condition: state
+    entity_id: binary_sensor.driveway_zone_car_occupancy
+    state: 'off'
+  actions:
+  - alias: Turn on driveway flood lights
+    target:
+      entity_id: light.flood_lights
+    action: light.turn_on
+  - delay:
+      hours: 0
+      minutes: 5
+      seconds: 0
+      milliseconds: 0
+  - alias: Turn off driveway flood lights
+    target:
+      entity_id: light.flood_lights
+    action: light.turn_off
+  mode: single
 - id: '1766862194194'
   alias: Boiler bucket full notificatiin
   description: ''
