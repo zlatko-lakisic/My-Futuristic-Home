@@ -69,7 +69,8 @@ flowchart TB
     PER --- E3[ether3 MSNSwitch 10.0.10.254]
     E2 --- PX["CSS326 ports 6+7 Proxmox bond 10.0.10.11"]
     E2 --- NAS2["NAS2 OMV 10.0.10.17"]
-    E2 --- BEE[Beelink Traefik/UniFi 10.0.10.6]
+    E2 --- BEE[Beelink Traefik 10.0.10.6]
+    E2 --- UOS["UniFi OS LXC 10.0.10.21"]
     E2 --- JETE["Jetson Ethernet 10.0.10.20"]
     E2 --- CSS[CSS326 10.0.10.2]
     NAS2 --- QBIT["qBittorrent<br/>macvlan 172.16.55.2"]
@@ -102,7 +103,7 @@ flowchart TB
     CSSCAM --- CAMS["Cameras, ports 21-24"]
   end
 
-  V30 -.->|"AP inform TCP 8080, routed"| BEEH
+  V30 -.->|"AP inform TCP 8080, routed"| UOS
 
   QBIT -.->|default via 172.16.55.1| TORNET
   TORNET -.->|mark torrent_over_mostar| L2TP[L2TP to Mostar]

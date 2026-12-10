@@ -155,7 +155,7 @@ Detail: [`mikrotik_roaming_config.md`](mikrotik_roaming_config.md).
 - MQTT failover DNAT IoT → `192.168.89.26:1883`  
 - Filter log `TRACE-TORRENT` + accept for `172.16.55.0/29`  
 - `homeassistant` API user group for HACS MikroTik (API-only policies)
-- AP VLAN rules (`ap-*` comments): `10.0.30.0/28` may reach `192.168.89.6` on TCP 8080 and 8880 and UDP 3478 only. New connections out of or into the VLAN are otherwise dropped, except from the admin PC `192.168.89.13`. DHCP, DNS and NTP to the router are accepted before the input drop. APs have no direct internet
+- AP VLAN rules (`ap-*` comments): `10.0.30.0/28` may reach **`10.0.10.21`** (live UniFi OS) on TCP 8080 and UDP 3478, and `192.168.89.6` on TCP 8080 and 8880 and UDP 3478 (old Docker inform). New connections out of or into the VLAN are otherwise dropped, except from the admin PC `192.168.89.13`. DHCP, DNS and NTP to the router are accepted before the input drop. APs have no direct internet
 
 ---
 

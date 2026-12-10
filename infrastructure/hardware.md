@@ -55,10 +55,10 @@ All core networking and compute hardware is rack-mounted in a secured 9U cabinet
 ### **Networking Server: Beelink EQ14**
 The Beelink EQ14 is the backbone for management services.
 - **OS:** Docker / Linux
-- **Role:** Physical host for Traefik and UniFi.
+- **Role:** Physical host for Traefik (UniFi OS Server is Proxmox CT 195).
 - **Connectivity:** 
   - **eth0:** 10.0.10.6 (Perimeter Management)
-  - **eth1:** 192.168.89.6 (House LAN Adoption)
+  - **eth1:** 192.168.89.6 (House LAN; former UniFi inform)
 
 ### **Messaging Broker: Pine64**
 - **Hardware:** ARM64 Single Board Computer
