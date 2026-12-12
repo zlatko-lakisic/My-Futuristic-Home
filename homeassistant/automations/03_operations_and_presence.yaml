@@ -372,26 +372,23 @@
 - id: '1785754560003'
   alias: East Gate Driveway Flood Lights
   description: >-
-    When east gate opens at night, turn on driveway flood lights for 5 min
+    When east gate opens after sunset, turn on driveway flood lights for 5 min
     (same timeout as garage door) only if lights are off and driveway camera
-    has no person/car occupancy.
+    has no person occupancy.
   triggers:
   - entity_id: binary_sensor.east_side_door_door
     from: 'off'
     to: 'on'
     trigger: state
   conditions:
-  - condition: state
-    entity_id: binary_sensor.driveway_daynight_1
-    state: 'off'
+  - condition: sun
+    before: sunrise
+    after: sunset
   - condition: state
     entity_id: light.flood_lights
     state: 'off'
   - condition: state
     entity_id: binary_sensor.driveway_zone_person_occupancy
-    state: 'off'
-  - condition: state
-    entity_id: binary_sensor.driveway_zone_car_occupancy
     state: 'off'
   actions:
   - alias: Turn on driveway flood lights
