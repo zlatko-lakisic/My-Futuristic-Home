@@ -1,0 +1,213 @@
+# Edge / cyber security. Household locks stay on security-yaml.
+views:
+  - title: Edge Security
+    path: edge-security
+    icon: mdi:shield-lock
+    type: sections
+    max_columns: 2
+    sections:
+      - type: grid
+        column_span: 2
+        cards:
+          - !include includes/nav_row.yaml
+
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: CrowdSec
+            heading_style: title
+          - type: grid
+            columns: 2
+            square: false
+            cards:
+              - type: tile
+                entity: binary_sensor.crowdsec_status
+                name: Container
+                tap_action:
+                  action: more-info
+              - type: tile
+                entity: sensor.crowdsec_health
+                name: Health
+                tap_action:
+                  action: more-info
+              - type: tile
+                entity: binary_sensor.crowdsec_scrape_ok
+                name: Metrics scrape
+                tap_action:
+                  action: more-info
+              - type: tile
+                entity: sensor.crowdsec_metrics_source
+                name: Metrics source
+                tap_action:
+                  action: more-info
+          - type: grid
+            columns: 3
+            square: false
+            cards:
+              - type: sensor
+                entity: sensor.crowdsec_active_bans
+                name: Active bans
+                graph: none
+              - type: sensor
+                entity: sensor.crowdsec_active_decisions
+                name: Active decisions
+                graph: none
+              - type: sensor
+                entity: sensor.crowdsec_alerts
+                name: Alerts
+                graph: none
+          - type: custom:button-card
+            name: Banned IPs
+            icon: mdi:ip-network
+            show_state: false
+            label: |
+              [[[
+                const n = hass.states['sensor.crowdsec_decisions_export_total']?.state
+                  || hass.states['sensor.crowdsec_active_bans']?.state;
+                if (!n || n === 'unknown' || n === 'unavailable') return 'Open list';
+                return n + ' active';
+              ]]]
+            show_label: true
+            tap_action:
+              action: navigate
+              navigation_path: /edge-security-yaml/bans
+            hold_action:
+              action: call-service
+              service: shell_command.crowdsec_refresh_decisions
+            styles:
+              card:
+                - border-radius: 16px
+                - background: "#1e293b"
+                - border: 1px solid rgba(255,255,255,0.08)
+                - padding: 10px 12px
+                - height: 72px
+              grid:
+                - grid-template-areas: '"i n" "i l"'
+                - grid-template-columns: 42px 1fr
+              name:
+                - justify-self: start
+                - font-weight: 800
+                - font-size: 14px
+                - color: "#e2e8f0"
+              label:
+                - justify-self: start
+                - font-size: 12px
+                - color: "#94a3b8"
+              icon:
+                - color: "#38bdf8"
+                - width: 26px
+
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Fail2ban (Traefik)
+            heading_style: title
+          - type: grid
+            columns: 2
+            square: false
+            cards:
+              - type: tile
+                entity: binary_sensor.fail2ban_traefik_status
+                name: Container
+                tap_action:
+                  action: more-info
+              - type: tile
+                entity: sensor.fail2ban_traefik_health
+                name: Health
+                tap_action:
+                  action: more-info
+              - type: tile
+                entity: binary_sensor.fail2ban_ban_event
+                name: Ban pulse
+                tap_action:
+                  action: more-info
+              - type: sensor
+                entity: sensor.fail2ban_bans_24h
+                name: Bans (24h)
+                graph: none
+          - type: entities
+            entities:
+              - entity: sensor.fail2ban_last_ban_ip
+                name: Last ban IP
+              - entity: sensor.fail2ban_last_ban_jail
+                name: Last ban jail
+
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Traefik denials
+            heading_style: title
+          - type: grid
+            columns: 2
+            square: false
+            cards:
+              - type: tile
+                entity: binary_sensor.traefik_edge_denial
+                name: Denial pulse
+                tap_action:
+                  action: more-info
+              - type: sensor
+                entity: sensor.traefik_denials_24h
+                name: Denials (24h)
+                graph: none
+          - type: entities
+            entities:
+              - entity: sensor.traefik_last_denial_status
+                name: Last status
+              - entity: sensor.traefik_last_denial_host
+                name: Last host
+              - entity: sensor.traefik_last_denial_client
+                name: Last client
+
+  - title: Banned IPs
+    path: bans
+    icon: mdi:ip-network
+    type: panel
+    cards:
+      - type: vertical-stack
+        cards:
+          - type: custom:button-card
+            name: Back to Edge Security
+            icon: mdi:arrow-left
+            show_state: false
+            tap_action:
+              action: navigate
+              navigation_path: /edge-security-yaml/edge-security
+            styles:
+              card:
+                - border-radius: 14px
+                - background: "#1e293b"
+                - border: 1px solid rgba(255,255,255,0.08)
+                - padding: 8px 12px
+                - height: 52px
+              grid:
+                - grid-template-areas: '"i n"'
+                - grid-template-columns: 36px 1fr
+              name:
+                - justify-self: start
+                - font-weight: 800
+                - font-size: 14px
+                - color: "#e2e8f0"
+              icon:
+                - color: "#38bdf8"
+                - width: 22px
+          - type: iframe
+            url: /local/edge-security/bans.html?v=20261214g
+            # Fill remaining panel height so the bans page can scroll inside the iframe.
+            card_mod:
+              style: |
+                ha-card {
+                  height: calc(100vh - 140px);
+                  background: transparent;
+                  border: none;
+                  box-shadow: none;
+                  overflow: hidden;
+                }
+                iframe {
+                  width: 100% !important;
+                  height: 100% !important;
+                  border: 0;
+                }

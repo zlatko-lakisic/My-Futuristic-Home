@@ -37,6 +37,13 @@ lovelace:
       show_in_sidebar: true
       require_admin: false
       filename: dashboards/security.yaml
+    edge-security-yaml:
+      mode: yaml
+      title: Edge Security
+      icon: mdi:shield-lock
+      show_in_sidebar: true
+      require_admin: false
+      filename: dashboards/edge_security.yaml
     infrastructure-yaml:
       mode: yaml
       title: Infrastructure
@@ -119,6 +126,8 @@ homeassistant:
     nvr_stack_control: !include packages/nvr_stack_control.yaml
     proxmox_link_watchdog: !include packages/proxmox_link_watchdog.yaml
     car_tracker: !include packages/car_tracker.yaml
+    office_heater: !include packages/office_heater.yaml
+    crowdsec_edge: !include packages/crowdsec_edge.yaml
 
 influxdb:
   api_version: "1"

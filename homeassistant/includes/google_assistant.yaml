@@ -96,6 +96,9 @@ entity_config:
   switch.house_fan:
     name: House Fan
     expose: true
+  input_boolean.office_heater:
+    name: Office Heater
+    expose: true
 
   # TVs stay unpublished even if switch is ever re-added to exposed_domains.
   switch.living_room_tv:

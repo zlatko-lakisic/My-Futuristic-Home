@@ -1,12 +1,11 @@
-# Sections view: column_span values are summed; the grid width is min(viewport, that sum).
-# Using 6+2+2+2 made the layout fight a 4‑column viewport (default min column width).
-# max_columns: 3 + spans 3+1+1+1 keeps the three main bands equal width on typical tablets.
+# Wall iPad (Air 2) is portrait: stack sections (max_columns: 1) so bands
+# fill the ~768 CSS px width instead of fighting a 3-column landscape grid.
 views:
   - title: Home Control
     path: home-control
     icon: mdi:home-automation
     type: sections
-    max_columns: 3
+    max_columns: 1
     dense_section_placement: false
     sections:
       - type: grid
@@ -70,7 +69,7 @@ views:
                   state:
                     - font-size: 14px
                     - font-weight: 600
-        column_span: 3
+        column_span: 1
       - type: grid
         cards:
           - type: heading
@@ -204,7 +203,9 @@ views:
           - type: heading
             heading: BEDROOMS & UTILITY
             heading_style: title
-          - type: horizontal-stack
+          - type: grid
+            square: false
+            columns: 2
             cards:
               - type: tile
                 entity: switch.master_bedroom_light_switch
@@ -221,10 +222,12 @@ views:
                 name: Vanity
                 features:
                   - type: toggle
-            title: Master Suite
             grid_options:
               columns: full
-          - type: horizontal-stack
+              rows: auto
+          - type: grid
+            square: false
+            columns: 2
             cards:
               - type: tile
                 entity: light.steps_light_switch
@@ -238,9 +241,9 @@ views:
                 tap_action:
                   action: toggle
                 features_position: inline
-            title: Other Areas
             grid_options:
               columns: full
+              rows: auto
           - type: entities
             title: Motion & status
             show_header_toggle: false

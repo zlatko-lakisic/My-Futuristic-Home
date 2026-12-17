@@ -105,16 +105,15 @@ views:
             features:
               - type: toggle
           - type: tile
-            entity: remote.heater
+            entity: input_boolean.office_heater
             name: Office heater
             icon: mdi:radiator
             tap_action:
-              action: call-service
-              service: remote.toggle
-              target:
-                entity_id: remote.heater
+              action: toggle
             hold_action:
               action: more-info
+            features:
+              - type: toggle
           - type: tile
             entity: switch.150633094697190_power
             name: AC power

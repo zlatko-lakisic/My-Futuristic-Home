@@ -24,6 +24,8 @@ views:
               mediaquery:
                 "(max-width: 900px)":
                   grid-template-columns: 100%
+                "(orientation: portrait) and (max-width: 1024px)":
+                  grid-template-columns: 100%
             cards:
               - square: false
                 type: grid
@@ -362,6 +364,8 @@ views:
               mediaquery:
                 "(max-width: 900px)":
                   grid-template-columns: 100%
+                "(orientation: portrait) and (max-width: 1024px)":
+                  grid-template-columns: 100%
             grid_options:
               columns: full
             cards:
@@ -379,6 +383,8 @@ views:
                       place-items: stretch
                       mediaquery:
                         "(max-width: 600px)":
+                          grid-template-columns: 100%
+                        "(orientation: portrait) and (max-width: 1024px)":
                           grid-template-columns: 100%
                     cards:
                       - type: heading
@@ -580,6 +586,8 @@ views:
                       mediaquery:
                         "(max-width: 900px)":
                           grid-template-columns: repeat(auto-fit, minmax(150px, 1fr))
+                        "(orientation: portrait) and (max-width: 1024px)":
+                          grid-template-columns: repeat(2, minmax(0, 1fr))
                     cards:
                       - type: heading
                         heading_style: subtitle
@@ -616,6 +624,8 @@ views:
                       mediaquery:
                         "(max-width: 900px)":
                           grid-template-columns: repeat(auto-fit, minmax(150px, 1fr))
+                        "(orientation: portrait) and (max-width: 1024px)":
+                          grid-template-columns: repeat(2, minmax(0, 1fr))
                     cards:
                       - type: tile
                         entity: switch.soffet_lights_socket_1
@@ -646,6 +656,8 @@ views:
                       mediaquery:
                         "(max-width: 900px)":
                           grid-template-columns: 100%
+                        "(orientation: portrait) and (max-width: 1024px)":
+                          grid-template-columns: 100%
                     cards:
                       - type: vertical-stack
                         cards:
@@ -662,6 +674,8 @@ views:
                               mediaquery:
                                 "(max-width: 900px)":
                                   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr))
+                                "(orientation: portrait) and (max-width: 1024px)":
+                                  grid-template-columns: repeat(2, minmax(0, 1fr))
                             cards:
                               - type: tile
                                 entity: input_boolean.ai_watering_enable_east_lawn
@@ -721,6 +735,8 @@ views:
                               mediaquery:
                                 "(max-width: 900px)":
                                   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr))
+                                "(orientation: portrait) and (max-width: 1024px)":
+                                  grid-template-columns: repeat(2, minmax(0, 1fr))
                             cards:
                               - type: tile
                                 entity: valve.back_yard_east_lawn_timer_east_lawn_zone_zone
@@ -760,6 +776,8 @@ views:
                               mediaquery:
                                 "(max-width: 900px)":
                                   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr))
+                                "(orientation: portrait) and (max-width: 1024px)":
+                                  grid-template-columns: repeat(2, minmax(0, 1fr))
                             cards:
                               - type: tile
                                 entity: valve.vegitable_garden_timer_peppers_kale_zone_zone

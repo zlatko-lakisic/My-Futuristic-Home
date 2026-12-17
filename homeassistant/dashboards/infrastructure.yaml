@@ -25,6 +25,8 @@ views:
               mediaquery:
                 '(max-width: 1000px)':
                   grid-template-columns: 100%
+                '(orientation: portrait) and (max-width: 1024px)':
+                  grid-template-columns: 100%
             grid_options:
               columns: full
             cards:
@@ -146,6 +148,8 @@ views:
                   mediaquery:
                     '(max-width: 1600px)':
                       grid-template-columns: repeat(auto-fit, minmax(200px, 1fr))
+                    '(orientation: portrait) and (max-width: 1024px)':
+                      grid-template-columns: repeat(2, minmax(0, 1fr))
                     '(max-width: 520px)':
                       grid-template-columns: 100%
                 cards:
@@ -544,6 +548,8 @@ views:
               mediaquery:
                 '(max-width: 1200px)':
                   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr))
+                '(orientation: portrait) and (max-width: 1024px)':
+                  grid-template-columns: repeat(2, minmax(0, 1fr))
                 '(max-width: 560px)':
                   grid-template-columns: 100%
             grid_options:
@@ -2405,6 +2411,8 @@ views:
               place-items: stretch
               mediaquery:
                 '(max-width: 900px)':
+                  grid-template-columns: 1fr
+                '(orientation: portrait) and (max-width: 1024px)':
                   grid-template-columns: 1fr
             grid_options:
               columns: full

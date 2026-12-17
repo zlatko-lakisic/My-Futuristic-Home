@@ -1,0 +1,228 @@
+# Edge security sensors from Traefik Telegraf MQTT (CrowdSec + fail2ban + denials).
+mqtt:
+  sensor:
+    - name: CrowdSec Active Decisions
+      unique_id: mfh_crowdsec_active_decisions
+      state_topic: crowdsec/summary
+      state_class: measurement
+      unit_of_measurement: decisions
+      icon: mdi:shield-lock
+      value_template: >-
+        {% set j = value_json if value_json is mapping else {} %}
+        {{ j.get('active_decisions', 0) | int(0) }}
+      json_attributes_topic: crowdsec/summary
+      json_attributes_template: "{{ value_json | tojson }}"
+
+    - name: CrowdSec Active Bans
+      unique_id: mfh_crowdsec_active_bans
+      state_topic: crowdsec/summary
+      state_class: measurement
+      unit_of_measurement: bans
+      icon: mdi:cancel
+      value_template: >-
+        {% set j = value_json if value_json is mapping else {} %}
+        {{ j.get('active_bans', 0) | int(0) }}
+
+    - name: CrowdSec Alerts
+      unique_id: mfh_crowdsec_alerts
+      state_topic: crowdsec/summary
+      state_class: measurement
+      unit_of_measurement: alerts
+      icon: mdi:alert-decagram
+      value_template: >-
+        {% set j = value_json if value_json is mapping else {} %}
+        {{ j.get('alerts', 0) | int(0) }}
+
+    - name: CrowdSec Metrics Source
+      unique_id: mfh_crowdsec_metrics_source
+      state_topic: crowdsec/summary
+      icon: mdi:database-arrow-down
+      value_template: >-
+        {% set j = value_json if value_json is mapping else {} %}
+        {{ j.get('source', 'unknown') }}
+
+    - name: CrowdSec Decisions Export Total
+      unique_id: mfh_crowdsec_decisions_export_total
+      state_topic: crowdsec/decisions_meta
+      state_class: measurement
+      unit_of_measurement: decisions
+      icon: mdi:format-list-bulleted
+      value_template: >-
+        {% set j = value_json if value_json is mapping else {} %}
+        {{ j.get('total', 0) | int(0) }}
+      json_attributes_topic: crowdsec/decisions_meta
+      json_attributes_template: "{{ value_json | tojson }}"
+
+    - name: Fail2ban Last Ban IP
+      unique_id: mfh_fail2ban_last_ban_ip
+      state_topic: fail2ban/events
+      icon: mdi:ip-network
+      value_template: >-
+        {% set j = value_json if value_json is mapping else {} %}
+        {% set tags = j.tags if j.tags is mapping else j %}
+        {% set event = tags.get('event', j.get('event', '')) %}
+        {% if event == 'Ban' %}
+          {{ tags.get('ip', j.get('ip', 'unknown')) }}
+        {% else %}
+          {{ states('sensor.fail2ban_last_ban_ip') }}
+        {% endif %}
+      json_attributes_topic: fail2ban/events
+      json_attributes_template: "{{ value_json | tojson }}"
+
+    - name: Fail2ban Last Ban Jail
+      unique_id: mfh_fail2ban_last_ban_jail
+      state_topic: fail2ban/events
+      icon: mdi:jail
+      value_template: >-
+        {% set j = value_json if value_json is mapping else {} %}
+        {% set tags = j.tags if j.tags is mapping else j %}
+        {% set event = tags.get('event', j.get('event', '')) %}
+        {% if event == 'Ban' %}
+          {{ tags.get('jail', j.get('jail', 'unknown')) }}
+        {% else %}
+          {{ states('sensor.fail2ban_last_ban_jail') }}
+        {% endif %}
+
+    - name: Traefik Last Denial Status
+      unique_id: mfh_traefik_last_denial_status
+      state_topic: traefik/access
+      icon: mdi:web-off
+      value_template: >-
+        {% set j = value_json if value_json is mapping else {} %}
+        {% set f = j.fields if j.fields is mapping else j %}
+        {% set status = f.get('DownstreamStatus', f.get('status', '')) | string %}
+        {% if status in ['403', '429', '401'] %}
+          {{ status }}
+        {% else %}
+          {{ states('sensor.traefik_last_denial_status') }}
+        {% endif %}
+
+    - name: Traefik Last Denial Host
+      unique_id: mfh_traefik_last_denial_host
+      state_topic: traefik/access
+      icon: mdi:dns
+      value_template: >-
+        {% set j = value_json if value_json is mapping else {} %}
+        {% set f = j.fields if j.fields is mapping else j %}
+        {% set status = f.get('DownstreamStatus', f.get('status', '')) | string %}
+        {% if status in ['403', '429', '401'] %}
+          {{ f.get('RequestHost', f.get('request_host', 'unknown')) }}
+        {% else %}
+          {{ states('sensor.traefik_last_denial_host') }}
+        {% endif %}
+
+    - name: Traefik Last Denial Client
+      unique_id: mfh_traefik_last_denial_client
+      state_topic: traefik/access
+      icon: mdi:account-cancel
+      value_template: >-
+        {% set j = value_json if value_json is mapping else {} %}
+        {% set f = j.fields if j.fields is mapping else j %}
+        {% set status = f.get('DownstreamStatus', f.get('status', '')) | string %}
+        {% if status in ['403', '429', '401'] %}
+          {{ f.get('ClientAddr', f.get('client_addr', 'unknown')) }}
+        {% else %}
+          {{ states('sensor.traefik_last_denial_client') }}
+        {% endif %}
+
+  binary_sensor:
+    - name: CrowdSec Scrape OK
+      unique_id: mfh_crowdsec_scrape_ok
+      state_topic: crowdsec/summary
+      device_class: connectivity
+      icon: mdi:heart-pulse
+      value_template: >-
+        {% set j = value_json if value_json is mapping else {} %}
+        {{ 'ON' if j.get('scrape_ok') in [true, 'true', 'True', 1, '1'] else 'OFF' }}
+
+    - name: Fail2ban Ban Event
+      unique_id: mfh_fail2ban_ban_event
+      state_topic: fail2ban/events
+      device_class: problem
+      icon: mdi:gavel
+      off_delay: 30
+      value_template: >-
+        {% set j = value_json if value_json is mapping else {} %}
+        {% set tags = j.tags if j.tags is mapping else j %}
+        {% set event = tags.get('event', j.get('event', '')) %}
+        {{ 'ON' if event == 'Ban' else 'OFF' }}
+
+    - name: Traefik Edge Denial
+      unique_id: mfh_traefik_edge_denial
+      state_topic: traefik/access
+      device_class: problem
+      icon: mdi:shield-alert
+      off_delay: 15
+      value_template: >-
+        {% set j = value_json if value_json is mapping else {} %}
+        {% set f = j.fields if j.fields is mapping else j %}
+        {% set status = f.get('DownstreamStatus', f.get('status', '')) | string %}
+        {{ 'ON' if status in ['403', '429', '401'] else 'OFF' }}
+
+sensor:
+  - platform: history_stats
+    name: Fail2ban Bans 24h
+    unique_id: mfh_fail2ban_bans_24h
+    entity_id: binary_sensor.fail2ban_ban_event
+    state: "on"
+    type: count
+    start: "{{ now() - timedelta(hours=24) }}"
+    end: "{{ now() }}"
+
+  - platform: history_stats
+    name: Traefik Denials 24h
+    unique_id: mfh_traefik_denials_24h
+    entity_id: binary_sensor.traefik_edge_denial
+    state: "on"
+    type: count
+    start: "{{ now() - timedelta(hours=24) }}"
+    end: "{{ now() }}"
+
+shell_command:
+  crowdsec_refresh_decisions: /usr/local/bin/python3 /config/packages/crowdsec_refresh_decisions.py
+
+# Browser/iframe never sees this token; only HA core calls the Traefik LAN unban API.
+rest_command:
+  crowdsec_unban:
+    url: "http://192.168.89.6:6282/unban"
+    method: POST
+    timeout: 60
+    headers:
+      Content-Type: application/json
+      X-Api-Key: !secret crowdsec_unban_token
+    payload: '{"ip":"{{ ip }}"}'
+
+script:
+  crowdsec_unban_ip:
+    alias: CrowdSec unban IP
+    description: Delete a CrowdSec decision for one IP via the Traefik LAN API, then refresh the HA bans export.
+    mode: queued
+    max: 10
+    fields:
+      ip:
+        name: IP
+        required: true
+        selector:
+          text:
+    sequence:
+      - action: rest_command.crowdsec_unban
+        data:
+          ip: "{{ ip }}"
+      - delay:
+          seconds: 1
+      - action: shell_command.crowdsec_refresh_decisions
+
+automation:
+  - id: crowdsec_refresh_decisions_export
+    alias: CrowdSec refresh decisions export
+    description: Pull CrowdSec decisions JSON from Traefik LAN export into /local/edge-security/.
+    mode: single
+    triggers:
+      - trigger: homeassistant
+        event: start
+      - trigger: time_pattern
+        minutes: "/2"
+      - trigger: state
+        entity_id: sensor.crowdsec_decisions_export_total
+    actions:
+      - action: shell_command.crowdsec_refresh_decisions

@@ -1,0 +1,3 @@
+# Office heater IR via SwitchBot Hub Mini custom button "Toggle Power".
+shell_command:
+  switchbot_heater_toggle: python3 /config/shell/switchbot_heater_toggle.py

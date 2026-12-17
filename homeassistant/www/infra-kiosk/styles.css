@@ -868,7 +868,7 @@ button.card {
   opacity: 0.55;
 }
 
-/* iPad Air 2 portrait (~768 CSS px) — keep side panel, HA proportions */
+/* Tablet ≤1024 (iPad Air 2 landscape 1024×768) — slim side rail */
 @media (max-width: 1024px) {
   :root { --sidebar-w: 72px; --gap: 6px; }
   .sidebar-eyebrow, .sidebar-title, .nav-link span, .sidebar-foot .conn { display: none; }
@@ -899,8 +899,52 @@ button.card {
   .chart-wrap { height: 200px; }
   .cols-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .row-gateway { grid-template-columns: 1fr 1fr; }
-  .device-grid { grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
-  .row-gauges, .traffic-strip { grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); }
+  .device-grid { grid-column: 1 / -1; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+  .row-gauges, .traffic-strip { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+}
+
+/*
+ * iPad Air 2 portrait (~768×1024 CSS px, ~696px content after sidebar).
+ * Avoid auto-fit minmax that leaves orphan last-row cards; use even 2/3-col grids.
+ */
+@media (orientation: portrait) and (max-width: 1024px) {
+  .by-surveillance {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+  .by-primary .cam-frame {
+    aspect-ratio: 16 / 10;
+    min-height: 0;
+  }
+  .by-cams {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .by-cams .cam-frame {
+    aspect-ratio: 16 / 10;
+    min-height: 96px;
+  }
+  .by-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .by-gates { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cols-2 { grid-template-columns: 1fr; }
+  .cols-5, .cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cols-3 { grid-template-columns: 1fr; }
+  .row-gateway { grid-template-columns: 1fr 1fr; }
+  .device-grid {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* 5 devices → last card full-width instead of a half-empty row */
+  .device-grid > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .row-gauges, .traffic-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .infra-servers { grid-template-columns: 1fr; }
+  .infra-servers-right { grid-template-columns: 1fr; }
+  .wan-map-host { min-height: 440px; }
+  .chart-wrap { height: 220px; }
+  .gpu-gauges { grid-template-columns: 1fr 1fr; }
 }
 
 @media (max-width: 700px) {
@@ -910,16 +954,9 @@ button.card {
   .cols-2 { grid-template-columns: 1fr; }
   .cols-5, .cols-4, .cols-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .row-gateway { grid-template-columns: 1fr; }
+  .device-grid { grid-template-columns: 1fr; }
+  .row-gauges, .traffic-strip { grid-template-columns: 1fr; }
   h1 { font-size: 0.95rem; }
-}
-
-@media (orientation: portrait) and (min-width: 701px) and (max-width: 1024px) {
-  .by-surveillance {
-    grid-template-columns: 34% 66%;
-    min-height: 360px;
-  }
-  .by-cams .cam-frame { aspect-ratio: 1 / 1; }
-  .chart-wrap { height: 240px; }
 }
 
 
@@ -1071,6 +1108,9 @@ button.card {
 @media (max-width: 1024px) {
   .infra-servers { grid-template-columns: 1fr; }
   .infra-servers-right { grid-template-columns: 1fr 1fr; }
+}
+@media (orientation: portrait) and (max-width: 1024px) {
+  .infra-servers-right { grid-template-columns: 1fr; }
 }
 @media (max-width: 700px) {
   .infra-servers-right { grid-template-columns: 1fr; }
