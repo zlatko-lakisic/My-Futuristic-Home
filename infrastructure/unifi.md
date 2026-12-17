@@ -70,6 +70,27 @@ Canonical snippet: [unifi-os/shared-runnable-directory-admin.conf](unifi-os/shar
 
 inside the `uosserver` container (included via `shared-runnable-*.conf`). Copy it in and `nginx -s reload` (do not restart APs). Re-apply after a UniFi OS upgrade if Identity LDAP UI 404s again.
 
+## Cached firmware downloads (`pasta` MTU and inform timeout)
+
+Because VLAN 30 APs have no direct internet access, firmware updates are served from the controller cache on port `8080` (`/dl/firmware-cached/...`). With `pasta`'s default tap MTU (`65520`, MSS `61440`) and Tomcat's 5-second write timeout, slower AP transfers can stall with heavy internal retransmits and abort with `ClientAbortException: java.net.SocketTimeoutException` (`Unable to prepare download`).
+
+Two host/container settings on CT 195 resolve this without replacing the bundled `pasta` binary (`2026_10_02.cba3570`):
+
+1. **Set `pasta` tap MTU to `1500`** in `/home/uosserver/.config/containers/containers.conf` (keep `0600 uosserver:uosserver`):
+
+   ```toml
+   [network]
+   pasta_options = ["--mtu", "1500"]
+   ```
+
+2. **Raise the port `8080` write timeout to 60 s** in `/data/unifi/data/system.properties` (host volume path `/home/uosserver/.local/share/containers/storage/volumes/uosserver_data/_data/unifi/data/system.properties`):
+
+   ```properties
+   inform.timeout=60000
+   ```
+
+Stop `uosserver.service` before editing `system.properties` so `ace.jar` does not overwrite it on shutdown, then start the service again and verify `pasta` runs with `--mtu 1500` and container `eth0` reports `mtu 1500`. Re-check after a CT 195 rebuild or UniFi OS Server reinstall.
+
 ## Rollback (Docker)
 
 Compose UniFi services on the Beelink are commented out. Data left at `/var/unifi-network-application/`. Traefik already points at the LXC; switching back means Traefik + inform + Kuca rules, not a factory reset of the APs.
