@@ -112,12 +112,24 @@ foreach ($p in $dirs) {
         }
         Write-Host "[Push $($p.Note)] $src -> $dst"
         if ($name -eq 'www') {
+            # Copy into existing dirs by contents (not the folder itself). Plain
+            # Copy-Item -Recurse on a same-named dest can nest or skip updates
+            # (see www/infra-kiosk/infra-kiosk/ from older runs).
             Get-ChildItem -LiteralPath $src -Force | ForEach-Object {
                 if ($wwwPushSkip -contains $_.Name) {
                     Write-Host "  [Push www] skip $($_.Name)"
                     return
                 }
-                Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $dst $_.Name) -Recurse -Force
+                $target = Join-Path $dst $_.Name
+                if ($_.PSIsContainer) {
+                    if (-not (Test-Path -LiteralPath $target)) {
+                        New-Item -ItemType Directory -Path $target -Force | Out-Null
+                    }
+                    Copy-Item -Path (Join-Path $_.FullName '*') -Destination $target -Recurse -Force
+                }
+                else {
+                    Copy-Item -LiteralPath $_.FullName -Destination $target -Force
+                }
             }
         }
         else {
@@ -149,7 +161,16 @@ foreach ($p in $dirs) {
                     Write-Host "  [Pull www] skip $($_.Name)"
                     return
                 }
-                Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $dst $_.Name) -Recurse -Force
+                $target = Join-Path $dst $_.Name
+                if ($_.PSIsContainer) {
+                    if (-not (Test-Path -LiteralPath $target)) {
+                        New-Item -ItemType Directory -Path $target -Force | Out-Null
+                    }
+                    Copy-Item -Path (Join-Path $_.FullName '*') -Destination $target -Recurse -Force
+                }
+                else {
+                    Copy-Item -LiteralPath $_.FullName -Destination $target -Force
+                }
             }
         }
         else {

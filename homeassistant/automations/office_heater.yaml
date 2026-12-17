@@ -1,0 +1,18 @@
+# Office heater: input_boolean.office_heater drives SwitchBot IR "Toggle Power".
+# Uses shell_command (direct SwitchBot customize API) because remote.turn_on/off
+# for Others remotes is unreliable without commandType=customize.
+- id: office_heater_ir_toggle
+  alias: Office heater IR toggle
+  description: >-
+    When Office Heater is toggled, send SwitchBot IR Toggle Power once.
+  mode: queued
+  max: 3
+  triggers:
+    - trigger: state
+      entity_id: input_boolean.office_heater
+      to:
+        - "on"
+        - "off"
+  conditions: []
+  actions:
+    - action: shell_command.switchbot_heater_toggle

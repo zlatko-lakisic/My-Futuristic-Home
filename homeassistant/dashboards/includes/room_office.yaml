@@ -70,6 +70,16 @@
           entity_id: lock.office_door
       hold_action:
         action: more-info
+    - type: tile
+      entity: input_boolean.office_heater
+      name: Heater
+      icon: mdi:radiator
+      tap_action:
+        action: toggle
+      hold_action:
+        action: more-info
+      features:
+        - type: toggle
 - type: tile
   entity: media_player.office_tv
   name: TV

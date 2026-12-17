@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CrowdSec banned IPs</title>
+  <script type="module" src="/wan_connections_map/wan-connections-map.js?v=37"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --border: rgba(255,255,255,0.08);
+      --err: #fca5a5;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+    }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      position: fixed;
+      inset: 0;
+    }
+    .wrap {
+      position: absolute;
+      inset: 0;
+      padding: 10px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 0;
+      overflow: hidden;
+    }
+    h1 { margin: 0; font-size: 15px; font-weight: 800; }
+    .toolbar { display: flex; gap: 8px; align-items: center; flex: 0 0 auto; }
+    .search {
+      width: 100%;
+      flex: 0 0 auto;
+      height: 36px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      padding: 0 12px;
+      font-size: 14px;
+    }
+    button {
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button.unban {
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fecaca;
+      border-color: rgba(248, 113, 113, 0.35);
+      white-space: nowrap;
+    }
+    button.unban:disabled { opacity: 0.5; cursor: wait; }
+    td.actions { text-align: right; width: 1%; white-space: nowrap; }
+    .meta, .err { flex: 0 0 auto; font-size: 12px; }
+    .meta { color: var(--muted); }
+    .err { color: var(--err); font-size: 13px; }
+    .main {
+      flex: 1 1 auto;
+      min-height: 0;
+      height: 100%;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr);
+      gap: 10px;
+      overflow: hidden;
+    }
+    .main.has-detail {
+      grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.95fr);
+    }
+    .list,
+    .detail {
+      min-height: 0;
+      min-width: 0;
+      max-height: 100%;
+      overflow-x: auto;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .list { background: #111827; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,0.06); vertical-align: top; }
+    th {
+      position: sticky;
+      top: 0;
+      background: var(--panel);
+      color: var(--muted);
+      z-index: 3;
+    }
+    th.plain { font-weight: 700; }
+    th.filterable { padding: 4px 6px; }
+    .col-filter { position: relative; display: block; width: 100%; }
+    .col-filter > button.col-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      text-align: left;
+    }
+    .col-filter > button.col-btn:hover,
+    .col-filter.open > button.col-btn {
+      border-color: var(--border);
+      background: rgba(255,255,255,0.04);
+      color: var(--text);
+    }
+    .col-filter.active > button.col-btn {
+      color: var(--accent);
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+    .col-filter.active > button.col-btn .dot {
+      width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: 0 0 auto;
+    }
+    .col-filter > button.col-btn .chev { opacity: 0.7; font-size: 10px; }
+    .col-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      min-width: 240px;
+      max-width: 340px;
+      max-height: min(320px, 50vh);
+      z-index: 30;
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.45);
+      padding: 8px;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .col-filter.open .col-menu { display: flex; }
+    .col-menu .menu-search,
+    .col-menu .date-input {
+      width: 100%;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      padding: 0 10px;
+      font-size: 12px;
+    }
+    .col-menu .date-row {
+      display: grid;
+      grid-template-columns: 48px 1fr;
+      gap: 8px;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .col-menu .menu-actions { display: flex; gap: 6px; }
+    .col-menu .menu-actions button {
+      flex: 1;
+      padding: 5px 8px;
+      font-size: 11px;
+      border-radius: 8px;
+    }
+    .col-menu .menu-list {
+      overflow: auto;
+      max-height: 200px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-height: 0;
+    }
+    .col-menu label.opt {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 12px;
+      color: var(--text);
+      font-weight: 500;
+    }
+    .col-menu label.opt:hover { background: rgba(255,255,255,0.05); }
+    .col-menu label.opt input { margin-top: 2px; }
+    .col-menu .opt-text { word-break: break-word; line-height: 1.3; }
+    .col-menu .empty-opts {
+      color: var(--muted);
+      font-size: 12px;
+      padding: 8px;
+      text-align: center;
+    }
+    td.ip {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--accent);
+      white-space: nowrap;
+      cursor: pointer;
+      text-decoration: underline;
+      text-decoration-color: rgba(56, 189, 248, 0.35);
+    }
+    td.host, td.path {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      max-width: 200px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    td.path { max-width: 240px; color: var(--muted); }
+    td.country, td.until {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      white-space: nowrap;
+      font-size: 11px;
+    }
+    tr.active { background: rgba(56, 189, 248, 0.08); }
+    .empty { padding: 24px; text-align: center; color: #64748b; }
+    .detail {
+      display: none;
+      background: var(--panel);
+      padding: 12px;
+    }
+    .main.has-detail .detail { display: block; }
+    .detail h2 {
+      margin: 0 0 10px;
+      font-size: 14px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .detail h2 code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--accent);
+      font-size: 13px;
+    }
+    .detail .close { margin-left: auto; padding: 4px 8px; font-size: 12px; }
+    .kv { display: grid; grid-template-columns: 88px 1fr; gap: 6px 10px; font-size: 12px; }
+    .kv .k { color: var(--muted); }
+    .kv .v { color: var(--text); word-break: break-word; }
+    .globe-host {
+      margin: 0 0 12px;
+      height: 220px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #05070b;
+      position: relative;
+    }
+    .globe-host wan-connections-map { display: block; width: 100%; height: 100%; }
+    .globe-host ha-card {
+      height: 220px !important;
+      width: 100% !important;
+      margin: 0 !important;
+      box-shadow: none !important;
+      border-radius: 0 !important;
+    }
+    .globe-host .filters { display: none !important; }
+    .globe-miss {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--muted); font-size: 12px; padding: 12px; text-align: center;
+    }
+    @media (max-width: 720px) {
+      .main.has-detail {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="toolbar">
+      <h1>CrowdSec banned IPs</h1>
+      <button type="button" id="refresh">Refresh</button>
+      <button type="button" id="clear-filters" hidden>Clear filters</button>
+    </div>
+    <input class="search" id="search" type="search" placeholder="Search IP, country, domain, path, reason…" autocomplete="off" />
+    <div class="meta" id="meta">Loading...</div>
+    <div class="err" id="err" hidden></div>
+    <div class="main" id="main">
+      <div class="list" id="list"></div>
+      <aside class="detail" id="detail" aria-live="polite"></aside>
+    </div>
+  </div>
+  <script>
+    const DEFAULT_LIMIT = 50;
+    const FILTERED_LIMIT = 5000;
+    const FOCUS_ENTITY = "sensor.crowdsec_ban_focus";
+    const BLANK = "(blank)";
+    const TZ = "America/New_York";
+
+    // ISO 3166-1 alpha-2 (all countries) for the Country filter.
+    const ISO_COUNTRIES = [
+      ["AF","Afghanistan"],["AX","Åland Islands"],["AL","Albania"],["DZ","Algeria"],["AS","American Samoa"],
+      ["AD","Andorra"],["AO","Angola"],["AI","Anguilla"],["AQ","Antarctica"],["AG","Antigua and Barbuda"],
+      ["AR","Argentina"],["AM","Armenia"],["AW","Aruba"],["AU","Australia"],["AT","Austria"],["AZ","Azerbaijan"],
+      ["BS","Bahamas"],["BH","Bahrain"],["BD","Bangladesh"],["BB","Barbados"],["BY","Belarus"],["BE","Belgium"],
+      ["BZ","Belize"],["BJ","Benin"],["BM","Bermuda"],["BT","Bhutan"],["BO","Bolivia"],["BQ","Bonaire, Sint Eustatius and Saba"],
+      ["BA","Bosnia and Herzegovina"],["BW","Botswana"],["BV","Bouvet Island"],["BR","Brazil"],["IO","British Indian Ocean Territory"],
+      ["BN","Brunei Darussalam"],["BG","Bulgaria"],["BF","Burkina Faso"],["BI","Burundi"],["CV","Cabo Verde"],
+      ["KH","Cambodia"],["CM","Cameroon"],["CA","Canada"],["KY","Cayman Islands"],["CF","Central African Republic"],
+      ["TD","Chad"],["CL","Chile"],["CN","China"],["CX","Christmas Island"],["CC","Cocos Islands"],["CO","Colombia"],
+      ["KM","Comoros"],["CG","Congo"],["CD","Congo (Democratic Republic)"],["CK","Cook Islands"],["CR","Costa Rica"],
+      ["CI","Côte d'Ivoire"],["HR","Croatia"],["CU","Cuba"],["CW","Curaçao"],["CY","Cyprus"],["CZ","Czechia"],
+      ["DK","Denmark"],["DJ","Djibouti"],["DM","Dominica"],["DO","Dominican Republic"],["EC","Ecuador"],["EG","Egypt"],
+      ["SV","El Salvador"],["GQ","Equatorial Guinea"],["ER","Eritrea"],["EE","Estonia"],["SZ","Eswatini"],["ET","Ethiopia"],
+      ["FK","Falkland Islands"],["FO","Faroe Islands"],["FJ","Fiji"],["FI","Finland"],["FR","France"],["GF","French Guiana"],
+      ["PF","French Polynesia"],["TF","French Southern Territories"],["GA","Gabon"],["GM","Gambia"],["GE","Georgia"],
+      ["DE","Germany"],["GH","Ghana"],["GI","Gibraltar"],["GR","Greece"],["GL","Greenland"],["GD","Grenada"],
+      ["GP","Guadeloupe"],["GU","Guam"],["GT","Guatemala"],["GG","Guernsey"],["GN","Guinea"],["GW","Guinea-Bissau"],
+      ["GY","Guyana"],["HT","Haiti"],["HM","Heard Island and McDonald Islands"],["VA","Holy See"],["HN","Honduras"],
+      ["HK","Hong Kong"],["HU","Hungary"],["IS","Iceland"],["IN","India"],["ID","Indonesia"],["IR","Iran"],["IQ","Iraq"],
+      ["IE","Ireland"],["IM","Isle of Man"],["IL","Israel"],["IT","Italy"],["JM","Jamaica"],["JP","Japan"],["JE","Jersey"],
+      ["JO","Jordan"],["KZ","Kazakhstan"],["KE","Kenya"],["KI","Kiribati"],["KP","Korea (North)"],["KR","Korea (South)"],
+      ["KW","Kuwait"],["KG","Kyrgyzstan"],["LA","Lao People's Democratic Republic"],["LV","Latvia"],["LB","Lebanon"],
+      ["LS","Lesotho"],["LR","Liberia"],["LY","Libya"],["LI","Liechtenstein"],["LT","Lithuania"],["LU","Luxembourg"],
+      ["MO","Macao"],["MG","Madagascar"],["MW","Malawi"],["MY","Malaysia"],["MV","Maldives"],["ML","Mali"],["MT","Malta"],
+      ["MH","Marshall Islands"],["MQ","Martinique"],["MR","Mauritania"],["MU","Mauritius"],["YT","Mayotte"],["MX","Mexico"],
+      ["FM","Micronesia"],["MD","Moldova"],["MC","Monaco"],["MN","Mongolia"],["ME","Montenegro"],["MS","Montserrat"],
+      ["MA","Morocco"],["MZ","Mozambique"],["MM","Myanmar"],["NA","Namibia"],["NR","Nauru"],["NP","Nepal"],["NL","Netherlands"],
+      ["NC","New Caledonia"],["NZ","New Zealand"],["NI","Nicaragua"],["NE","Niger"],["NG","Nigeria"],["NU","Niue"],
+      ["NF","Norfolk Island"],["MK","North Macedonia"],["MP","Northern Mariana Islands"],["NO","Norway"],["OM","Oman"],
+      ["PK","Pakistan"],["PW","Palau"],["PS","Palestine"],["PA","Panama"],["PG","Papua New Guinea"],["PY","Paraguay"],
+      ["PE","Peru"],["PH","Philippines"],["PN","Pitcairn"],["PL","Poland"],["PT","Portugal"],["PR","Puerto Rico"],
+      ["QA","Qatar"],["RE","Réunion"],["RO","Romania"],["RU","Russian Federation"],["RW","Rwanda"],["BL","Saint Barthélemy"],
+      ["SH","Saint Helena"],["KN","Saint Kitts and Nevis"],["LC","Saint Lucia"],["MF","Saint Martin"],["PM","Saint Pierre and Miquelon"],
+      ["VC","Saint Vincent and the Grenadines"],["WS","Samoa"],["SM","San Marino"],["ST","Sao Tome and Principe"],
+      ["SA","Saudi Arabia"],["SN","Senegal"],["RS","Serbia"],["SC","Seychelles"],["SL","Sierra Leone"],["SG","Singapore"],
+      ["SX","Sint Maarten"],["SK","Slovakia"],["SI","Slovenia"],["SB","Solomon Islands"],["SO","Somalia"],["ZA","South Africa"],
+      ["GS","South Georgia"],["SS","South Sudan"],["ES","Spain"],["LK","Sri Lanka"],["SD","Sudan"],["SR","Suriname"],
+      ["SJ","Svalbard and Jan Mayen"],["SE","Sweden"],["CH","Switzerland"],["SY","Syrian Arab Republic"],["TW","Taiwan"],
+      ["TJ","Tajikistan"],["TZ","Tanzania"],["TH","Thailand"],["TL","Timor-Leste"],["TG","Togo"],["TK","Tokelau"],
+      ["TO","Tonga"],["TT","Trinidad and Tobago"],["TN","Tunisia"],["TR","Türkiye"],["TM","Turkmenistan"],
+      ["TC","Turks and Caicos Islands"],["TV","Tuvalu"],["UG","Uganda"],["UA","Ukraine"],["AE","United Arab Emirates"],
+      ["GB","United Kingdom"],["US","United States"],["UM","United States Minor Outlying Islands"],["UY","Uruguay"],
+      ["UZ","Uzbekistan"],["VU","Vanuatu"],["VE","Venezuela"],["VN","Viet Nam"],["VG","Virgin Islands (British)"],
+      ["VI","Virgin Islands (U.S.)"],["WF","Wallis and Futuna"],["EH","Western Sahara"],["YE","Yemen"],["ZM","Zambia"],["ZW","Zimbabwe"],
+    ];
+    const COUNTRY_NAME = Object.fromEntries(ISO_COUNTRIES);
+
+    const FILTER_COLS = [
+      { key: "country", label: "Country", type: "multi" },
+      { key: "host", label: "Domain", type: "multi" },
+      { key: "path", label: "Resource", type: "multi" },
+      { key: "reason", label: "Reason", type: "multi" },
+      { key: "until", label: "Until", type: "daterange" },
+    ];
+
+    const geoCache = new Map();
+    let data = null;
+    let query = "";
+    let selectedIp = null;
+    let globeCard = null;
+    let openFilterKey = null;
+    let filterMenuQuery = "";
+    /** Facets built from the full CrowdSec export (all records). */
+    let facets = { host: [], path: [], reason: [] };
+    /** @type {Record<string, Set<string>|null>} */
+    const colFilters = { country: null, host: null, path: null, reason: null };
+    /** Until date-range filter in EST calendar dates (YYYY-MM-DD). */
+    let untilFrom = todayEstYmd();
+    let untilTo = "";
+    let untilFilterEnabled = false;
+
+    const metaEl = document.getElementById("meta");
+    const errEl = document.getElementById("err");
+    const listEl = document.getElementById("list");
+    const detailEl = document.getElementById("detail");
+    const mainEl = document.getElementById("main");
+    const clearFiltersBtn = document.getElementById("clear-filters");
+
+    function esc(s) {
+      return String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function todayEstYmd() {
+      return new Intl.DateTimeFormat("en-CA", {
+        timeZone: TZ,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).format(new Date());
+    }
+
+    function parseUntil(raw) {
+      if (!raw) return null;
+      const s = String(raw).trim();
+      if (!s) return null;
+      // Absolute timestamps from CrowdSec LAPI.
+      const ms = Date.parse(s);
+      if (Number.isFinite(ms)) return new Date(ms);
+      return null;
+    }
+
+    function formatUntilEst(raw) {
+      const d = parseUntil(raw);
+      if (!d) return raw || "—";
+      return new Intl.DateTimeFormat("en-US", {
+        timeZone: TZ,
+        year: "numeric",
+        month: "short",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: true,
+        timeZoneName: "short",
+      }).format(d);
+    }
+
+    function estDayBounds(ymd, endOfDay) {
+      // Interpret YMD as a calendar day in America/New_York.
+      if (!ymd || !/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return null;
+      const suffix = endOfDay ? "T23:59:59.999" : "T00:00:00.000";
+      // Use a formatter offset trick: construct as UTC then adjust via parts is hard;
+      // instead use temporal-like approach with known offset lookup.
+      const probe = new Date(`${ymd}${suffix}Z`);
+      // Get EST/EDT offset for that civil date via Intl.
+      const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: TZ,
+        timeZoneName: "shortOffset",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
+      }).formatToParts(probe);
+      // Simpler: use Date with explicit offset from a mid-day sample.
+      const mid = new Date(`${ymd}T12:00:00Z`);
+      const local = new Intl.DateTimeFormat("en-US", {
+        timeZone: TZ,
+        timeZoneName: "longOffset",
+        hour: "2-digit",
+        hour12: false,
+      }).formatToParts(mid);
+      const off = local.find((p) => p.type === "timeZoneName")?.value || "GMT-5";
+      const m = off.match(/GMT([+-])(\d{1,2})(?::?(\d{2}))?/);
+      let offsetMin = -5 * 60;
+      if (m) {
+        const sign = m[1] === "-" ? -1 : 1;
+        offsetMin = sign * (Number(m[2]) * 60 + Number(m[3] || 0));
+      }
+      // UTC = local - offset
+      const [y, mo, d] = ymd.split("-").map(Number);
+      const localMs = Date.UTC(y, mo - 1, d, endOfDay ? 23 : 0, endOfDay ? 59 : 0, endOfDay ? 59 : 0, endOfDay ? 999 : 0);
+      return new Date(localMs - offsetMin * 60 * 1000);
+    }
+
+    function cellValue(row, key) {
+      if (key === "until") return String(row.until || row.duration || "").trim();
+      if (key === "host") return String(row.host || "").trim();
+      if (key === "path") return String(row.path || "").trim();
+      if (key === "reason") return String(row.reason || "").trim();
+      if (key === "country") return String(row.country || "").trim().toUpperCase();
+      return String(row[key] || "").trim();
+    }
+
+    function displayMultiValue(raw) {
+      return raw ? raw : BLANK;
+    }
+
+    function countryLabel(code) {
+      if (!code || code === BLANK) return BLANK;
+      const name = COUNTRY_NAME[code];
+      return name ? `${code} — ${name}` : code;
+    }
+
+    function filtersActive() {
+      const multi = ["country", "host", "path", "reason"].some(
+        (k) => colFilters[k] instanceof Set && colFilters[k].size > 0
+      );
+      return multi || untilFilterEnabled;
+    }
+
+    function rebuildFacets(rows) {
+      const host = new Set();
+      const path = new Set();
+      const reason = new Set();
+      for (const row of rows) {
+        host.add(displayMultiValue(cellValue(row, "host")));
+        path.add(displayMultiValue(cellValue(row, "path")));
+        reason.add(displayMultiValue(cellValue(row, "reason")));
+      }
+      const sortVals = (a, b) => {
+        if (a === BLANK) return 1;
+        if (b === BLANK) return -1;
+        return a.localeCompare(b, undefined, { sensitivity: "base", numeric: true });
+      };
+      facets = {
+        host: Array.from(host).sort(sortVals),
+        path: Array.from(path).sort(sortVals),
+        reason: Array.from(reason).sort(sortVals),
+      };
+    }
+
+    function facetOptions(key) {
+      if (key === "country") {
+        return [BLANK, ...ISO_COUNTRIES.map(([code]) => code)];
+      }
+      return facets[key] || [];
+    }
+
+    function passesUntilFilter(row) {
+      if (!untilFilterEnabled) return true;
+      const d = parseUntil(row.until || row.duration || "");
+      if (!d) return false;
+      if (untilFrom) {
+        const start = estDayBounds(untilFrom, false);
+        if (start && d < start) return false;
+      }
+      if (untilTo) {
+        const end = estDayBounds(untilTo, true);
+        if (end && d > end) return false;
+      }
+      return true;
+    }
+
+    function passesColFilters(row) {
+      for (const key of ["country", "host", "path", "reason"]) {
+        const selected = colFilters[key];
+        if (!(selected instanceof Set) || selected.size === 0) continue;
+        if (!selected.has(displayMultiValue(cellValue(row, key)))) return false;
+      }
+      return passesUntilFilter(row);
+    }
+
+    function filteredRows() {
+      const all = data?.decisions || [];
+      const q = query.toLowerCase();
+      return all.filter((d) => {
+        if (!passesColFilters(d)) return false;
+        if (!q) return true;
+        const hay = `${d.ip || ""} ${d.country || ""} ${d.host || ""} ${d.path || ""} ${d.method || ""} ${d.reason || ""} ${d.origin || ""} ${d.type || ""} ${d.until || d.duration || ""} ${formatUntilEst(d.until || d.duration || "")}`.toLowerCase();
+        return hay.includes(q);
+      });
+    }
+
+    function getHass() {
+      try {
+        return parent?.document?.querySelector("home-assistant")?.hass || null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function homeCoords(hass) {
+      const wan = hass?.states?.["sensor.mikrotik_home_wan_geo"];
+      const home = wan?.attributes?.home;
+      if (home && home.lat != null && home.lon != null) {
+        return { lat: Number(home.lat), lon: Number(home.lon) };
+      }
+      if (hass?.config?.latitude != null && hass?.config?.longitude != null) {
+        return { lat: Number(hass.config.latitude), lon: Number(hass.config.longitude) };
+      }
+      return null;
+    }
+
+    function ensureGlobe(hostEl) {
+      if (!window.customElements || !customElements.get("wan-connections-map")) return null;
+      if (!globeCard) {
+        globeCard = document.createElement("wan-connections-map");
+        globeCard.setConfig({ entity: FOCUS_ENTITY, flow: false });
+      }
+      if (globeCard.parentElement !== hostEl) {
+        hostEl.innerHTML = "";
+        hostEl.appendChild(globeCard);
+      }
+      return globeCard;
+    }
+
+    function paintGlobe(ip, geo, decision) {
+      const hostEl = document.getElementById("globe-host");
+      if (!hostEl) return;
+      const lat = geo && geo.success !== false ? geo.latitude : null;
+      const lon = geo && geo.success !== false ? geo.longitude : null;
+      if (lat == null || lon == null || !Number.isFinite(Number(lat)) || !Number.isFinite(Number(lon))) {
+        hostEl.innerHTML = `<div class="globe-miss">No coordinates for this IP</div>`;
+        globeCard = null;
+        return;
+      }
+      const mount = () => {
+        const card = ensureGlobe(hostEl);
+        if (!card) {
+          hostEl.innerHTML = `<div class="globe-miss">WAN globe card not loaded</div>`;
+          return;
+        }
+        const hass = getHass();
+        const home = homeCoords(hass) || { lat: Number(lat), lon: Number(lon) };
+        const label = (decision && decision.host) || "banned peer";
+        card.hass = {
+          themes: hass?.themes,
+          states: {
+            [FOCUS_ENTITY]: {
+              state: "focus",
+              attributes: {
+                home,
+                points: [{
+                  ip,
+                  kind: "in",
+                  lat: Number(lat),
+                  lon: Number(lon),
+                  rate_bps: 8_000_000,
+                  count: 1,
+                  hostnames: [label],
+                }],
+              },
+            },
+          },
+        };
+        requestAnimationFrame(() => {
+          try {
+            card._centeredOnHome = true;
+            card._viewState = {
+              ...(card._viewState || {}),
+              longitude: Number(lon),
+              latitude: Number(lat),
+              zoom: Math.max(1.2, Number(card._viewState?.zoom) || 1.2),
+            };
+            card._deck?.setProps({ viewState: card._viewState });
+          } catch (_) { /* ignore */ }
+        });
+      };
+      if (customElements.get("wan-connections-map")) mount();
+      else if (customElements.whenDefined) {
+        hostEl.innerHTML = `<div class="globe-miss">Loading globe…</div>`;
+        customElements.whenDefined("wan-connections-map").then(() => {
+          if (selectedIp !== ip) return;
+          mount();
+        });
+      } else {
+        hostEl.innerHTML = `<div class="globe-miss">WAN globe card unavailable</div>`;
+      }
+    }
+
+    async function callHaUnban(ip) {
+      const hass = getHass();
+      if (!hass || typeof hass.callService !== "function") {
+        throw new Error("Home Assistant connection unavailable");
+      }
+      await hass.callService("script", "crowdsec_unban_ip", { ip });
+    }
+
+    async function unbanIp(ip, btn) {
+      if (!ip) return;
+      if (!confirm(`Unban ${ip} via Home Assistant?`)) return;
+      if (btn) btn.disabled = true;
+      setErr("");
+      try {
+        await callHaUnban(ip);
+        if (selectedIp === ip) closeDetail();
+        await new Promise((r) => setTimeout(r, 400));
+        await load();
+      } catch (err) {
+        setErr(`Unban failed for ${ip}: ${err.message || err}`);
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function setErr(text) {
+      if (!text) {
+        errEl.hidden = true;
+        errEl.textContent = "";
+        return;
+      }
+      errEl.hidden = false;
+      errEl.textContent = text;
+    }
+
+    function closeDetail() {
+      selectedIp = null;
+      mainEl.classList.remove("has-detail");
+      detailEl.innerHTML = "";
+      globeCard = null;
+      render();
+    }
+
+    function toggleFilterOpen(key) {
+      openFilterKey = openFilterKey === key ? null : key;
+      filterMenuQuery = "";
+      render();
+    }
+
+    function setMultiFilter(key, values) {
+      const all = facetOptions(key);
+      if (!values || values.size === 0 || values.size === all.length) {
+        colFilters[key] = null;
+      } else {
+        colFilters[key] = values;
+      }
+      render();
+    }
+
+    function clearAllFilters() {
+      for (const key of ["country", "host", "path", "reason"]) colFilters[key] = null;
+      untilFrom = todayEstYmd();
+      untilTo = "";
+      untilFilterEnabled = false;
+      openFilterKey = null;
+      filterMenuQuery = "";
+      render();
+    }
+
+    function headerCell(col) {
+      const open = openFilterKey === col.key;
+      let active = false;
+      if (col.type === "daterange") active = untilFilterEnabled;
+      else active = colFilters[col.key] instanceof Set && colFilters[col.key].size > 0;
+
+      if (col.type === "daterange") {
+        return `
+          <th class="filterable" data-col="${esc(col.key)}">
+            <div class="col-filter ${open ? "open" : ""} ${active ? "active" : ""}">
+              <button type="button" class="col-btn" data-open-filter="${esc(col.key)}">
+                <span>${esc(col.label)}</span>
+                <span style="display:flex;align-items:center;gap:6px;">
+                  ${active ? '<span class="dot" aria-hidden="true"></span>' : ""}
+                  <span class="chev">${open ? "▲" : "▼"}</span>
+                </span>
+              </button>
+              ${open ? `
+                <div class="col-menu" data-menu="until">
+                  <div class="date-row"><span>From</span><input class="date-input" type="date" data-until-from value="${esc(untilFrom || "")}" /></div>
+                  <div class="date-row"><span>To</span><input class="date-input" type="date" data-until-to value="${esc(untilTo || "")}" /></div>
+                  <div class="menu-actions">
+                    <button type="button" data-until-apply>Apply</button>
+                    <button type="button" data-until-clear>Clear</button>
+                  </div>
+                </div>
+              ` : ""}
+            </div>
+          </th>
+        `;
+      }
+
+      const options = facetOptions(col.key);
+      const selected = colFilters[col.key] instanceof Set ? colFilters[col.key] : new Set(options);
+      const q = filterMenuQuery.toLowerCase();
+      const visible = options.filter((v) => {
+        if (!q) return true;
+        const label = col.key === "country" ? countryLabel(v) : v;
+        return label.toLowerCase().includes(q);
+      });
+
+      return `
+        <th class="filterable" data-col="${esc(col.key)}">
+          <div class="col-filter ${open ? "open" : ""} ${active ? "active" : ""}">
+            <button type="button" class="col-btn" data-open-filter="${esc(col.key)}">
+              <span>${esc(col.label)}</span>
+              <span style="display:flex;align-items:center;gap:6px;">
+                ${active ? '<span class="dot" aria-hidden="true"></span>' : ""}
+                <span class="chev">${open ? "▲" : "▼"}</span>
+              </span>
+            </button>
+            ${open ? `
+              <div class="col-menu" data-menu="${esc(col.key)}">
+                <input class="menu-search" type="search" placeholder="Filter values…" value="${esc(filterMenuQuery)}" data-menu-search="${esc(col.key)}" />
+                <div class="menu-actions">
+                  <button type="button" data-select-all="${esc(col.key)}">Select all</button>
+                  <button type="button" data-clear-col="${esc(col.key)}">Clear</button>
+                </div>
+                <div class="menu-list">
+                  ${visible.length ? visible.map((v) => `
+                    <label class="opt">
+                      <input type="checkbox" data-filter-opt="${esc(col.key)}" value="${esc(v)}" ${selected.has(v) ? "checked" : ""} />
+                      <span class="opt-text">${esc(col.key === "country" ? countryLabel(v) : v)}</span>
+                    </label>
+                  `).join("") : `<div class="empty-opts">No values</div>`}
+                </div>
+              </div>
+            ` : ""}
+          </div>
+        </th>
+      `;
+    }
+
+    function bindFilterUi() {
+      listEl.querySelectorAll("[data-open-filter]").forEach((btn) => {
+        btn.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          toggleFilterOpen(btn.getAttribute("data-open-filter"));
+        });
+      });
+      listEl.querySelectorAll("[data-menu-search]").forEach((input) => {
+        input.addEventListener("input", (ev) => {
+          filterMenuQuery = ev.target.value || "";
+          const key = input.getAttribute("data-menu-search");
+          openFilterKey = key;
+          render();
+          const again = listEl.querySelector(`[data-menu-search="${CSS.escape(key)}"]`);
+          if (again) {
+            again.focus();
+            const len = again.value.length;
+            again.setSelectionRange(len, len);
+          }
+        });
+        input.addEventListener("click", (ev) => ev.stopPropagation());
+      });
+      listEl.querySelectorAll("[data-select-all]").forEach((btn) => {
+        btn.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          const key = btn.getAttribute("data-select-all");
+          openFilterKey = key;
+          setMultiFilter(key, new Set(facetOptions(key)));
+        });
+      });
+      listEl.querySelectorAll("[data-clear-col]").forEach((btn) => {
+        btn.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          const key = btn.getAttribute("data-clear-col");
+          colFilters[key] = null;
+          openFilterKey = key;
+          render();
+        });
+      });
+      listEl.querySelectorAll("[data-filter-opt]").forEach((box) => {
+        box.addEventListener("click", (ev) => ev.stopPropagation());
+        box.addEventListener("change", (ev) => {
+          ev.stopPropagation();
+          const key = box.getAttribute("data-filter-opt");
+          const options = facetOptions(key);
+          const next = new Set(colFilters[key] instanceof Set ? colFilters[key] : options);
+          if (box.checked) next.add(box.value);
+          else next.delete(box.value);
+          openFilterKey = key;
+          setMultiFilter(key, next);
+        });
+      });
+      const fromEl = listEl.querySelector("[data-until-from]");
+      const toEl = listEl.querySelector("[data-until-to]");
+      if (fromEl) {
+        fromEl.addEventListener("click", (ev) => ev.stopPropagation());
+        fromEl.addEventListener("change", (ev) => { untilFrom = ev.target.value || ""; });
+      }
+      if (toEl) {
+        toEl.addEventListener("click", (ev) => ev.stopPropagation());
+        toEl.addEventListener("change", (ev) => { untilTo = ev.target.value || ""; });
+      }
+      listEl.querySelectorAll("[data-until-apply]").forEach((btn) => {
+        btn.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          if (!untilFrom) untilFrom = todayEstYmd();
+          untilFilterEnabled = true;
+          openFilterKey = null;
+          render();
+        });
+      });
+      listEl.querySelectorAll("[data-until-clear]").forEach((btn) => {
+        btn.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          untilFrom = todayEstYmd();
+          untilTo = "";
+          untilFilterEnabled = false;
+          openFilterKey = "until";
+          render();
+        });
+      });
+      listEl.querySelectorAll(".col-menu").forEach((menu) => {
+        menu.addEventListener("click", (ev) => ev.stopPropagation());
+      });
+    }
+
+    function renderDetailLoading(ip) {
+      mainEl.classList.add("has-detail");
+      detailEl.innerHTML = `
+        <h2><code>${esc(ip)}</code><button type="button" class="close" id="detail-close">Close</button></h2>
+        <div class="globe-host" id="globe-host"><div class="globe-miss">Looking up geo location…</div></div>
+        <div class="meta">Loading details…</div>
+      `;
+      document.getElementById("detail-close").onclick = closeDetail;
+    }
+
+    function renderDetail(ip, geo, decision) {
+      mainEl.classList.add("has-detail");
+      const ok = geo && geo.success !== false;
+      const lat = ok ? geo.latitude : null;
+      const lon = ok ? geo.longitude : null;
+      const rows = ok ? [
+        ["Country", [geo.flag && geo.flag.emoji ? geo.flag.emoji + " " : "", geo.country || "", geo.country_code ? `(${geo.country_code})` : ""].join(" ").trim() || "-"],
+        ["Region", geo.region || "-"],
+        ["City", geo.city || "-"],
+        ["ZIP", geo.postal || "-"],
+        ["Coords", (lat != null && lon != null) ? `${lat}, ${lon}` : "-"],
+        ["Timezone", geo.timezone && geo.timezone.id ? geo.timezone.id : "-"],
+        ["ISP", geo.connection && geo.connection.isp ? geo.connection.isp : "-"],
+        ["Org", geo.connection && geo.connection.org ? geo.connection.org : "-"],
+        ["ASN", geo.connection && geo.connection.asn ? String(geo.connection.asn) : "-"],
+      ] : [["Error", (geo && geo.message) || "Lookup failed"]];
+
+      if (decision) {
+        rows.push(
+          ["Domain", decision.host || "-"],
+          ["Resource", decision.path || "-"],
+          ["Method", decision.method || "-"],
+          ["Type", decision.type || "-"],
+          ["Origin", decision.origin || "-"],
+          ["Reason", decision.reason || "-"],
+          ["Until", formatUntilEst(decision.until || decision.duration || "")],
+        );
+      }
+
+      detailEl.innerHTML = `
+        <h2><code>${esc(ip)}</code><button type="button" class="close" id="detail-close">Close</button></h2>
+        <div class="globe-host" id="globe-host"></div>
+        <div class="kv">
+          ${rows.map(([k, v]) => `<div class="k">${esc(k)}</div><div class="v">${esc(v)}</div>`).join("")}
+        </div>
+      `;
+      document.getElementById("detail-close").onclick = closeDetail;
+      paintGlobe(ip, geo, decision);
+    }
+
+    async function lookupGeo(ip) {
+      if (geoCache.has(ip)) return geoCache.get(ip);
+      const res = await fetch(`https://ipwho.is/${encodeURIComponent(ip)}`, { cache: "no-store" });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      geoCache.set(ip, json);
+      return json;
+    }
+
+    async function selectIp(ip, decision) {
+      selectedIp = ip;
+      render();
+      renderDetailLoading(ip);
+      try {
+        const geo = await lookupGeo(ip);
+        if (selectedIp !== ip) return;
+        if (geo && geo.success !== false && geo.country_code && data?.decisions) {
+          const row = data.decisions.find((d) => d.ip === ip);
+          if (row && !row.country) row.country = String(geo.country_code).toUpperCase();
+        }
+        renderDetail(ip, geo, decision);
+      } catch (err) {
+        if (selectedIp !== ip) return;
+        renderDetail(ip, { success: false, message: String(err.message || err) }, decision);
+      }
+    }
+
+    function render() {
+      if (!data) return;
+      const matched = filteredRows();
+      const active = filtersActive();
+      clearFiltersBtn.hidden = !active;
+
+      const limit = (!query && !active) ? DEFAULT_LIMIT : FILTERED_LIMIT;
+      const rows = matched.slice(0, limit);
+      let mode;
+      if (!query && !active) {
+        mode = `Showing last ${rows.length} of ${matched.length}`;
+      } else {
+        const bits = [];
+        if (query) bits.push(`search "${query}"`);
+        if (active) bits.push("filters");
+        mode = `${bits.join(" + ")}: ${matched.length} of ${data.decisions.length} records`
+          + (matched.length > limit ? ` (showing ${limit})` : "");
+      }
+      const gen = data.generated_utc ? ` - updated ${data.generated_utc}` : "";
+      metaEl.textContent = `${mode}${gen}`;
+
+      const prevScroll = listEl.scrollTop;
+      const head = `
+        <tr>
+          <th class="plain">IP</th>
+          ${FILTER_COLS.map((c) => headerCell(c)).join("")}
+          <th class="plain"></th>
+        </tr>
+      `;
+
+      if (!rows.length) {
+        listEl.innerHTML = `
+          <table><thead>${head}</thead></table>
+          <div class="empty">${query || active ? "No matches" : "No bans"}</div>
+        `;
+        bindFilterUi();
+        return;
+      }
+
+      listEl.innerHTML = `
+        <table>
+          <thead>${head}</thead>
+          <tbody>
+            ${rows.map((d) => `
+              <tr class="${d.ip === selectedIp ? "active" : ""}" data-ip="${esc(d.ip || "")}">
+                <td class="ip">${esc(d.ip || "")}</td>
+                <td class="country">${esc(cellValue(d, "country") || "—")}</td>
+                <td class="host" title="${esc(d.host || "")}">${esc(d.host || "—")}</td>
+                <td class="path" title="${esc(d.path || "")}">${esc(d.path || "—")}</td>
+                <td>${esc(d.reason || "")}</td>
+                <td class="until">${esc(formatUntilEst(d.until || d.duration || ""))}</td>
+                <td class="actions">
+                  <button type="button" class="unban" data-unban-ip="${esc(d.ip || "")}">Unban</button>
+                </td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+      listEl.scrollTop = prevScroll;
+      bindFilterUi();
+
+      listEl.querySelectorAll("tr[data-ip]").forEach((tr) => {
+        tr.addEventListener("click", (ev) => {
+          if (ev.target.closest("[data-unban-ip], .col-filter, .col-menu")) return;
+          const ip = tr.getAttribute("data-ip");
+          if (!ip) return;
+          const decision = rows.find((r) => r.ip === ip) || null;
+          selectIp(ip, decision);
+        });
+      });
+      listEl.querySelectorAll("button[data-unban-ip]").forEach((btn) => {
+        btn.addEventListener("click", (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          unbanIp(btn.getAttribute("data-unban-ip"), btn);
+        });
+      });
+    }
+
+    async function load() {
+      setErr("");
+      metaEl.textContent = "Loading...";
+      try {
+        const res = await fetch(`/local/edge-security/decisions.json?t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        if (!json || !Array.isArray(json.decisions)) throw new Error("Bad decisions payload");
+        data = json;
+        rebuildFacets(data.decisions);
+        render();
+        if (selectedIp) {
+          const decision = (data.decisions || []).find((d) => d.ip === selectedIp) || null;
+          selectIp(selectedIp, decision);
+        }
+      } catch (err) {
+        setErr(String(err.message || err) + " - try Refresh.");
+        metaEl.textContent = "";
+        listEl.innerHTML = `<div class="empty">No data yet</div>`;
+      }
+    }
+
+    document.getElementById("search").addEventListener("input", (e) => {
+      query = (e.target.value || "").trim();
+      render();
+    });
+    document.getElementById("refresh").addEventListener("click", () => load());
+    clearFiltersBtn.addEventListener("click", () => clearAllFilters());
+    document.addEventListener("click", () => {
+      if (!openFilterKey) return;
+      openFilterKey = null;
+      filterMenuQuery = "";
+      render();
+    });
+    load();
+  </script>
+</body>
+</html>
