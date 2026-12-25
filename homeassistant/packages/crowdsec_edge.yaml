@@ -53,6 +53,19 @@ mqtt:
       json_attributes_topic: crowdsec/decisions_meta
       json_attributes_template: "{{ value_json | tojson }}"
 
+    - name: CrowdSec Whitelist
+      unique_id: mfh_crowdsec_whitelist
+      state_topic: crowdsec/whitelist
+      state_class: measurement
+      unit_of_measurement: IPs
+      icon: mdi:shield-check
+      value_template: >-
+        {% set j = value_json if value_json is mapping else {} %}
+        {% set ips = j.get('ips', []) %}
+        {{ ips | count if ips is iterable and ips is not string else 0 }}
+      json_attributes_topic: crowdsec/whitelist
+      json_attributes_template: "{{ value_json | tojson }}"
+
     - name: Fail2ban Last Ban IP
       unique_id: mfh_fail2ban_last_ban_ip
       state_topic: fail2ban/events
@@ -192,7 +205,52 @@ rest_command:
       X-Api-Key: !secret crowdsec_unban_token
     payload: '{"ip":"{{ ip }}"}'
 
+  crowdsec_whitelist_add:
+    url: "http://192.168.89.6:6282/whitelist"
+    method: POST
+    timeout: 60
+    headers:
+      Content-Type: application/json
+      X-Api-Key: !secret crowdsec_unban_token
+    payload: '{"ip":"{{ ip }}"}'
+
+input_text:
+  crowdsec_whitelist_ip:
+    name: CrowdSec whitelist IP
+    max: 45
+    mode: text
+    icon: mdi:ip-plus
+
 script:
+  crowdsec_whitelist_add:
+    alias: CrowdSec whitelist add IP
+    description: Add a public IPv4 address to the CrowdSec never-ban whitelist via the Traefik LAN API.
+    mode: queued
+    max: 5
+    fields:
+      ip:
+        name: IP
+        required: false
+        selector:
+          text:
+    sequence:
+      - variables:
+          target_ip: "{{ (ip | default(states('input_text.crowdsec_whitelist_ip'), true) | string) | trim }}"
+      - condition: template
+        value_template: "{{ target_ip | length > 0 }}"
+      - action: rest_command.crowdsec_whitelist_add
+        continue_on_error: true
+        data:
+          ip: "{{ target_ip }}"
+        response_variable: whitelist_add
+      - condition: template
+        value_template: "{{ whitelist_add.status | default(0) | int(0) == 200 }}"
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.crowdsec_whitelist_ip
+        data:
+          value: ""
+
   crowdsec_unban_ip:
     alias: CrowdSec unban IP
     description: Delete a CrowdSec decision for one IP via the Traefik LAN API, then refresh the HA bans export.
