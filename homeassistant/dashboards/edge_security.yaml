@@ -97,6 +97,64 @@ views:
               icon:
                 - color: "#38bdf8"
                 - width: 26px
+          - type: markdown
+            content: |
+              **Whitelist** (`crowdsec/whitelist`)
+              {% set wl = states.sensor.crowdsec_whitelist %}
+              {% if not wl or wl.state in ['unknown', 'unavailable'] %}
+              Waiting for the retained MQTT whitelist.
+              {% else %}
+              {{ wl.state }} never-ban IP{{ 's' if wl.state | int(0) != 1 else '' }}
+              {%- set routers = wl.attributes.routers or {} %}
+              {%- for name, info in routers.items() %}
+              {%- set rip = info.ip if info is mapping else info %}
+              - **{{ name }}**: `{{ rip }}`
+              {%- endfor %}
+              {%- set manual = wl.attributes.manual or [] %}
+              {%- if manual %}
+
+              Added
+              {%- for item in manual %}
+              {%- set mip = item.ip if item is mapping else item %}
+              - `{{ mip }}`
+              {%- endfor %}
+              {%- endif %}
+              {% endif %}
+          - type: entities
+            entities:
+              - entity: input_text.crowdsec_whitelist_ip
+                name: Public IPv4 to whitelist
+          - type: custom:button-card
+            name: Add to whitelist
+            icon: mdi:shield-plus
+            show_state: false
+            label: Never-ban this public IPv4
+            show_label: true
+            tap_action:
+              action: call-service
+              service: script.crowdsec_whitelist_add
+            styles:
+              card:
+                - border-radius: 16px
+                - background: "#1e293b"
+                - border: 1px solid rgba(255,255,255,0.08)
+                - padding: 10px 12px
+                - height: 72px
+              grid:
+                - grid-template-areas: '"i n" "i l"'
+                - grid-template-columns: 42px 1fr
+              name:
+                - justify-self: start
+                - font-weight: 800
+                - font-size: 14px
+                - color: "#e2e8f0"
+              label:
+                - justify-self: start
+                - font-size: 12px
+                - color: "#94a3b8"
+              icon:
+                - color: "#4ade80"
+                - width: 26px
 
       - type: grid
         column_span: 2
@@ -161,6 +219,88 @@ views:
                 name: Last host
               - entity: sensor.traefik_last_denial_client
                 name: Last client
+
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: VPN clients
+            heading_style: title
+          - type: custom:auto-entities
+            show_empty: true
+            card:
+              type: grid
+              columns: 2
+              square: false
+            card_param: cards
+            filter:
+              template: |
+                {% set clients = state_attr('sensor.vpn_clients', 'clients') or [] %}
+                {% set points = state_attr('sensor.mikrotik_home_wan_geo', 'points') or [] %}
+                {% set ns = namespace(cards=[]) %}
+                {% if clients | length == 0 %}
+                  {% set ns.cards = ns.cards + [{
+                    'type': 'markdown',
+                    'content': 'Nothing is dialed into the home VPN right now.'
+                  }] %}
+                {% endif %}
+                {% for client in clients %}
+                  {% set slug = client.name | lower | regex_replace('[^a-z0-9]+', '_') %}
+                  {% set hit = points | selectattr('ip', 'eq', client.ip) | list | first %}
+                  {% set geo = ((hit.city ~ ', ' ~ hit.country) if hit and hit.city else (hit.country if hit else 'Unknown location')) %}
+                  {% set ns.cards = ns.cards + [{
+                    'type': 'vertical-stack',
+                    'cards': [
+                      {
+                        'type': 'markdown',
+                        'content': (client.device_type or client.service or 'VPN client') ~ ' · ' ~ (client.ip or 'Unknown IP') ~ '  \n' ~ (('tunnel ' ~ client.address ~ ' · ') if client.address else '') ~ geo ~ ' · connected ' ~ (client.uptime or 'unknown')
+                      },
+                      {
+                        'type': 'custom:statistics-graph-chart-card',
+                        'card_header': client.name,
+                        'show_grid': false,
+                        'show_tooltip': true,
+                        'show_legend': false,
+                        'show_y_axis': false,
+                        'show_x_axis': true,
+                        'show_x_ticks': false,
+                        'show_y_ticks': false,
+                        'cache': false,
+                        'animate_graph': false,
+                        'hours_to_show': 0.5,
+                        'points_per_hour': 240,
+                        'height': 112,
+                        'chart_mode': 'timeline',
+                        'group_by': 'interval',
+                        'entities': [
+                          {
+                            'entity': 'sensor.vpn_' ~ slug ~ '_downlink',
+                            'name': 'Downlink',
+                            'color': '#ffa726',
+                            'graph_type': 'line',
+                            'line_width': 2,
+                            'show_fill': true,
+                            'smooth': true,
+                            'decimals': 2,
+                            'aggregate_func': 'avg'
+                          },
+                          {
+                            'entity': 'sensor.vpn_' ~ slug ~ '_uplink',
+                            'name': 'Uplink',
+                            'color': '#ab47bc',
+                            'graph_type': 'line',
+                            'line_width': 2,
+                            'show_fill': true,
+                            'smooth': true,
+                            'decimals': 2,
+                            'aggregate_func': 'avg'
+                          }
+                        ]
+                      }
+                    ]
+                  }] %}
+                {% endfor %}
+                {{ ns.cards }}
 
   - title: Banned IPs
     path: bans

@@ -1,0 +1,75 @@
+# Connected VPN clients published by Traefik Telegraf from the home MikroTik.
+# Rate sensors are created over MQTT discovery so the Edge Security dashboard
+# can graph them with the same statistics card used on Infrastructure.
+mqtt:
+  sensor:
+    - name: VPN Clients
+      unique_id: mfh_vpn_clients
+      state_topic: mikrotik/vpn
+      state_class: measurement
+      unit_of_measurement: clients
+      icon: mdi:vpn
+      value_template: >-
+        {% set j = value_json if value_json is mapping else {} %}
+        {% set clients = j.get('clients', []) %}
+        {{ clients | count if clients is iterable and clients is not string else 0 }}
+      json_attributes_topic: mikrotik/vpn
+      json_attributes_template: "{{ value_json | tojson }}"
+
+automation:
+  - id: vpn_client_rate_sensors
+    alias: VPN client rate sensors
+    description: Publish downlink and uplink sensors for each connected VPN client.
+    mode: queued
+    max: 5
+    triggers:
+      - trigger: homeassistant
+        event: start
+      - trigger: state
+        entity_id: sensor.vpn_clients
+    actions:
+      - repeat:
+          for_each: "{{ state_attr('sensor.vpn_clients', 'clients') or [] }}"
+          sequence:
+            - action: mqtt.publish
+              data:
+                topic: >-
+                  homeassistant/sensor/mfh_vpn_{{ repeat.item.name | lower | regex_replace('[^a-z0-9]+', '_') }}_downlink/config
+                retain: true
+                payload: >-
+                  {% set slug = repeat.item.name | lower | regex_replace('[^a-z0-9]+', '_') %}
+                  {{
+                    {
+                      "name": "VPN " ~ repeat.item.name ~ " Downlink",
+                      "unique_id": "mfh_vpn_" ~ slug ~ "_downlink",
+                      "default_entity_id": "sensor.vpn_" ~ slug ~ "_downlink",
+                      "state_topic": "mikrotik/vpn",
+                      "unit_of_measurement": "MB/s",
+                      "device_class": "data_rate",
+                      "state_class": "measurement",
+                      "suggested_display_precision": 2,
+                      "icon": "mdi:download",
+                      "value_template": "{% set clients = value_json.clients | default([]) %}{% set hit = clients | selectattr('name', 'eq', '" ~ repeat.item.name ~ "') | list | first %}{% if hit %}{{ ((hit.downlink_bps | float(0)) / 8 / 1000000) | round(3) }}{% else %}0{% endif %}"
+                    } | tojson
+                  }}
+            - action: mqtt.publish
+              data:
+                topic: >-
+                  homeassistant/sensor/mfh_vpn_{{ repeat.item.name | lower | regex_replace('[^a-z0-9]+', '_') }}_uplink/config
+                retain: true
+                payload: >-
+                  {% set slug = repeat.item.name | lower | regex_replace('[^a-z0-9]+', '_') %}
+                  {{
+                    {
+                      "name": "VPN " ~ repeat.item.name ~ " Uplink",
+                      "unique_id": "mfh_vpn_" ~ slug ~ "_uplink",
+                      "default_entity_id": "sensor.vpn_" ~ slug ~ "_uplink",
+                      "state_topic": "mikrotik/vpn",
+                      "unit_of_measurement": "MB/s",
+                      "device_class": "data_rate",
+                      "state_class": "measurement",
+                      "suggested_display_precision": 2,
+                      "icon": "mdi:upload",
+                      "value_template": "{% set clients = value_json.clients | default([]) %}{% set hit = clients | selectattr('name', 'eq', '" ~ repeat.item.name ~ "') | list | first %}{% if hit %}{{ ((hit.uplink_bps | float(0)) / 8 / 1000000) | round(3) }}{% else %}0{% endif %}"
+                    } | tojson
+                  }}
