@@ -33,7 +33,7 @@ All core networking and compute hardware is rack-mounted in a secured 9U cabinet
 - **GPU:** NVIDIA RTX A4000
 - **Networking:** Triple-Homed (10G Management, 1G Camera, Direct-Attach Storage)
 - **OS:** Ubuntu 24.04
-- **Role:** Primary Surveillance & AI Processing.
+- **Role:** Surveillance recording storage and GPU host. Live Frigate 0.18.4 (`tv_camera` included) was verified on 2026-12-27 as the Jetson container `frigate` at `10.0.10.20:5000`. NVR ports `10.0.10.16:5000` and `192.168.89.37:5000` refused connections that day.
 
 ### **Storage Server: NAS1**
 - **Hardware:** FriendlyElec CM3588 NAS Kit
@@ -70,7 +70,7 @@ The Beelink EQ14 is the backbone for management services.
 ### **TV calling box: ODROID-XU4**
 - **OS:** LineageOS 16 (Android 9)
 - **Role:** HDMI WhatsApp calling on the living-room TV
-- **LAN:** Static DHCP hostname `odroid-xu4-tv`
+- **LAN:** `wlan0` `172.16.90.119` on `iot_wifi`. `eth0` unplugged. Hostname `odroid-xu4-tv`.
 - **Radios:** USB RTL8821CU Wi-Fi/BT dongle (keep on a USB 2 port)
 - **Docs / setup:** [`odroid-xu4-tv/README.md`](odroid-xu4-tv/README.md), `scripts/odroid-xu4-tv/Setup-OdroidXu4Tv.ps1`
 
