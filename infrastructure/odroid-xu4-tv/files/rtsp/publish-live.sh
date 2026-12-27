@@ -31,7 +31,7 @@ CAP=$!
   -thread_queue_size 512 -f s16le -ar 48000 -ac 1 -i pipe:3 \
   -map 0:v:0 -map 1:a:0 \
   -c:v libx264 -preset ultrafast -tune zerolatency -pix_fmt yuv420p \
-  -profile:v baseline -g 20 -b:v 3000k -maxrate 3000k -bufsize 3000k \
+  -profile:v baseline -g 10 -keyint_min 10 -sc_threshold 0 -b:v 1500k -maxrate 1500k -bufsize 1500k \
   -c:a aac -b:a 64k -ar 48000 -ac 1 -profile:a aac_low \
   -f rtsp -rtsp_transport tcp "rtsp://127.0.0.1:${PORT}/${NAME}" \
   3<&0 < "$CTRL" &
