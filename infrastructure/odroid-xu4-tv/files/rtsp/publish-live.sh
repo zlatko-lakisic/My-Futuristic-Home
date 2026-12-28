@@ -26,9 +26,11 @@ trap '' INT TERM PIPE HUP
 /data/local/rtsp/blocksig tinycap "$FIFO" -D 1 -d 0 -c 1 -r 48000 -b 16 &
 CAP=$!
 
+# ffmpeg ignores stdin commands such as q when any -i name starts with
+# pipe:. The mic is already on fd 3, so name that descriptor instead.
 /data/local/rtsp/blocksig dd if="$FIFO" bs=44 skip=1 2>/dev/null | /data/local/rtsp/blocksig /system/bin/ffmpeg -hide_banner -loglevel warning \
   -thread_queue_size 512 -f v4l2 -input_format mjpeg -video_size 1280x720 -framerate 10 -i /dev/video0 \
-  -thread_queue_size 512 -f s16le -ar 48000 -ac 1 -i pipe:3 \
+  -thread_queue_size 512 -f s16le -ar 48000 -ac 1 -i /proc/self/fd/3 \
   -map 0:v:0 -map 1:a:0 \
   -c:v libx264 -preset ultrafast -tune zerolatency -pix_fmt yuv420p \
   -profile:v baseline -g 10 -keyint_min 10 -sc_threshold 0 -b:v 1500k -maxrate 1500k -bufsize 1500k \

@@ -65,9 +65,9 @@ Startup chain:
 3. The launcher turns the C525 LED off, starts `usb-watchdog.sh`, and `exec`s MediaMTX with `/data/local/rtsp/mediamtx.yml`.
 4. MediaMTX listens on `:8554`. Path `live` is on-demand: the first reader starts `/data/local/rtsp/publish-live.sh`, and the publisher is asked to stop 10 s after the last reader leaves.
 
-`publish-live.sh` captures C525 MJPEG from `/dev/video0` at 1280x720@10 and the C525 mic, then publishes H.264 baseline plus AAC to `rtsp://127.0.0.1:8554/live`. Repo copy encode settings: `-g 10 -keyint_min 10 -sc_threshold 0 -b:v 1500k -maxrate 1500k -bufsize 1500k`. Software `libx264` is used.
+`publish-live.sh` captures C525 MJPEG from `/dev/video0` at 1280x720@10 and the C525 mic, then publishes H.264 baseline plus AAC to `rtsp://127.0.0.1:8554/live`. Repo copy encode settings: `-g 10 -keyint_min 10 -sc_threshold 0 -b:v 1500k -maxrate 1500k -bufsize 1500k`. Software `libx264` is used. The mic is opened as `-i /proc/self/fd/3`. ffmpeg disables interactive stdin commands when any input name starts with `pipe:`, so the earlier `-i pipe:3` made a write of `q` to `/data/local/rtsp/ffmpeg.ctrl` a no-op. A 2026-12-28 synthetic test with lavfi video and a zero PCM source, no camera and no MediaMTX, confirmed that: `-i pipe:3` ran the full `-t 20` after `q` at 5 s, and `-i /proc/self/fd/3` exited at 5 s.
 
-Do **not** send SIGINT, SIGTERM, SIGKILL, or any other signal to `ffmpeg`, `tinycap`, `dd`, or `publish-live.sh`. The USB host controller on this board dies if a capture process is interrupted by a signal while it is changing a USB endpoint setting. The capture processes ignore those signals. The only permitted stop is writing `q` to the existing FIFO `/data/local/rtsp/ffmpeg.ctrl`, which is ffmpeg stdin.
+Do **not** send SIGINT, SIGTERM, SIGKILL, or any other signal to `ffmpeg`, `tinycap`, `dd`, or `publish-live.sh`. The USB host controller on this board dies if a capture process is interrupted by a signal while it is changing a USB endpoint setting. The capture processes ignore those signals. The only permitted stop is writing `q` to the existing FIFO `/data/local/rtsp/ffmpeg.ctrl`, which is ffmpeg stdin. That stop works only after the publisher has been started with `-i /proc/self/fd/3`.
 
 On 2026-12-27 a hardware-encode attempt with the on-box ffmpeg (`h264_v4l2m2m`, lavfi `testsrc`, no camera open) failed for `nv21`, `nv12`, and `yuv420p`: ffmpeg probed V4L2 nodes, `/dev/video7` (`s5p-mfc-enc0`) reported `v4l2 output format not supported`, and the encoder exited `Could not find a valid device`. Hardware encode stays out of scope for this ffmpeg build.
 
@@ -101,6 +101,8 @@ adb shell 'echo q > /data/local/rtsp/ffmpeg.ctrl'
 Wait for MediaMTX to start a new publisher. If the publisher does not come back, restore the `.bak-YYYYMMDD` file with `mv` and write `q` again only if a pipeline ffmpeg is running.
 
 On 2026-12-27 the new `publish-live.sh` was installed this way, but `echo q > /data/local/rtsp/ffmpeg.ctrl` did not stop the already-running ffmpeg PID. That process still had the old `-g 20` / `3000k` command line. No signal was sent.
+
+On 2026-12-28 the `/proc/self/fd/3` script was installed the same way (`publish-live.sh.new`, `chmod 755`, `mv`). The running publisher was left alone, so it still has `-i pipe:3` and the old encode line until the next on-demand start. `publish-live.sh.bak-20261227` was not touched.
 
 ### Who pulls the stream
 
